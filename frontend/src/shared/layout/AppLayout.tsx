@@ -153,17 +153,35 @@ export function AppLayout() {
             onFocus={(evento) => {
               if (evento.target instanceof HTMLAnchorElement) mostrarEnTira(evento.currentTarget, evento.target);
             }}
-            className="relative col-span-2 row-start-2 -mx-4 flex gap-1 overflow-x-auto overscroll-x-contain px-4 py-1 scrollbar-oculta md:mx-0 md:shrink-0 md:overflow-visible md:p-0 lg:min-h-0 lg:flex-1 lg:shrink lg:flex-col lg:gap-0.5 lg:overflow-x-visible lg:overflow-y-auto lg:p-3"
+            className="relative col-span-2 row-start-2 -mx-4 flex gap-1 overflow-x-auto overscroll-x-contain px-4 py-1 scrollbar-oculta md:mx-0 md:shrink-0 md:overflow-visible md:p-0 lg:min-h-0 lg:flex-1 lg:shrink lg:flex-col lg:gap-1 lg:overflow-x-visible lg:overflow-y-auto lg:p-3"
           >
             {ENLACES.map(({ to, label, Icono, end }) => {
+              // Enlace de navegación (rediseño 2026-11-29): activo en rojo sólido + semibold (marca:
+              // «el rojo acto»); inactivo con icono en gris apagado que se aviva a tinta en hover,
+              // sobre un hover BLANCO limpio (más claro que el gris plano anterior) y un
+              // micro-deslizamiento de 2px en escritorio. Curva ease-out-strong. Nada de glass,
+              // sombras en reposo ni franjas laterales de color (slop).
               const claseEnlace = (activo: boolean) =>
                 cn(
-                  "flex shrink-0 items-center gap-2 px-2.5 py-2 text-sm font-medium whitespace-nowrap outline-none transition-colors focus-visible:ring-3 focus-visible:ring-ring md:py-1.5 lg:h-10 lg:w-full lg:gap-3 lg:py-0",
+                  "group/nav flex shrink-0 items-center gap-2 px-3 py-2 text-sm whitespace-nowrap outline-none transition-[background-color,color,transform] duration-200 ease-[var(--ease-out-strong)] focus-visible:ring-3 focus-visible:ring-ring md:py-1.5 lg:h-11 lg:w-full lg:gap-3 lg:py-0",
                   activo
-                    ? "bg-sidebar-primary text-sidebar-primary-foreground"
-                    : "text-sidebar-foreground hover:bg-sidebar-accent",
+                    ? "bg-sidebar-primary font-semibold text-sidebar-primary-foreground"
+                    : "font-medium text-sidebar-foreground hover:bg-card lg:hover:translate-x-0.5",
                 );
-              const icono = <Icono aria-hidden="true" className="size-4 shrink-0 lg:size-[18px]" />;
+              const contenido = (activo: boolean) => (
+                <>
+                  <Icono
+                    aria-hidden="true"
+                    className={cn(
+                      "size-4 shrink-0 transition-colors lg:size-[18px]",
+                      activo
+                        ? "text-sidebar-primary-foreground"
+                        : "text-gris-500 group-hover/nav:text-foreground",
+                    )}
+                  />
+                  {label}
+                </>
+              );
               // «Ganaderos» es la entrada de la cartera: activa también en las vistas de Explotaciones
               // (/explotaciones y /explotaciones/:id), que viven en esa sección. NavLink no deja marcar
               // activo por una ruta ajena a su `to`, así que este enlace decide su estado a mano.
@@ -179,8 +197,7 @@ export function AppLayout() {
                     aria-current={activo ? "page" : undefined}
                     className={claseEnlace(activo)}
                   >
-                    {icono}
-                    {label}
+                    {contenido(activo)}
                   </Link>
                 );
               }
@@ -191,8 +208,7 @@ export function AppLayout() {
                   end={end}
                   className={({ isActive }) => claseEnlace(isActive)}
                 >
-                  {icono}
-                  {label}
+                  {({ isActive }) => contenido(isActive)}
                 </NavLink>
               );
             })}
