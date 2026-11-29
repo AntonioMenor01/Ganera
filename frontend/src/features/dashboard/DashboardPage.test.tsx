@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 import { apiUrl } from "@/test/apiBaseUrl";
 import { server } from "@/test/server";
 import { AuthProvider } from "@/shared/auth/AuthContext";
+import type { Alerta } from "@/features/alertas/api";
 import type { EstadoTramite, Tramite } from "@/features/tramites/types";
 import { DashboardPage } from "./DashboardPage";
 
@@ -16,6 +17,7 @@ function tramite(partial: Partial<Tramite> & Pick<Tramite, "id">): Tramite {
     explotacionId: 10,
     explotacionCodigoRega: "ES100370000124",
     explotacionNombre: "Dehesa Los Llanos",
+    ganaderoNombre: "Ganadería Los Llanos SC",
     tipoTramite: "ALTA_NACIMIENTO",
     estado: "PENDIENTE_REVISION",
     motivoError: null,
@@ -33,10 +35,10 @@ function tramite(partial: Partial<Tramite> & Pick<Tramite, "id">): Tramite {
 }
 
 function paginaTramites(content: Tramite[], totalElements = content.length) {
-  return { content, totalElements, totalPages: 1, number: 0, size: 8 };
+  return { content, totalElements, totalPages: 1, number: 0, size: 5 };
 }
 
-/** Detalle mínimo válido para que el modal de revisión (que el tablero abre en el Inicio) cargue. */
+/** Detalle mínimo válido para que el modal de revisión (que el Inicio abre en sitio) cargue. */
 function detalle(id: number) {
   return {
     id,
@@ -78,13 +80,33 @@ function detalle(id: number) {
   };
 }
 
-function conSesion() {
-  sessionStorage.setItem("ganera.token", "tok");
-  server.use(http.get(apiUrl("/auth/me"), () => HttpResponse.json(USUARIO)));
+function alerta(partial: Partial<Alerta> & Pick<Alerta, "id">): Alerta {
+  return {
+    tipo: "PLAZO_BAJA",
+    titulo: "Baja por confirmar",
+    detalle: "Vence mañana",
+    venceEl: "2026-12-01",
+    tramiteId: null,
+    severidad: "warning",
+    ...partial,
+  };
 }
 
-/** /tramites consciente del estado: el tablero pide una página por estado (PENDIENTE_REVISION,
- * APROBADO, RECHAZADO). Cualquier otro estado devuelve una página vacía. */
+/** Sesión + alertas (novedades). Por defecto sin alertas; se sobreescribe con `conAlertas`. */
+function conSesion() {
+  sessionStorage.setItem("ganera.token", "tok");
+  server.use(
+    http.get(apiUrl("/auth/me"), () => HttpResponse.json(USUARIO)),
+    http.get(apiUrl("/alertas"), () => HttpResponse.json([])),
+  );
+}
+
+function conAlertas(list: Alerta[]) {
+  server.use(http.get(apiUrl("/alertas"), () => HttpResponse.json(list)));
+}
+
+/** /tramites consciente del estado: el Inicio pide una página por estado (PENDIENTE_REVISION con
+ * muestra, APROBADO y HECHO_EN_OVZ solo para el conteo). Otros estados → página vacía. */
 function tramitesPorEstado(mapa: Partial<Record<EstadoTramite, ReturnType<typeof paginaTramites>>>) {
   server.use(
     http.get(apiUrl("/tramites"), ({ request }) => {
@@ -99,7 +121,7 @@ function montar() {
     [
       { path: "/", element: <DashboardPage /> },
       { path: "/tramites", element: <h1>Control (destino)</h1> },
-      { path: "/bandeja", element: <h1>Bandeja (destino)</h1> },
+      { path: "/calendario", element: <h1>Calendario (destino)</h1> },
     ],
     { initialEntries: ["/"] },
   );
@@ -112,80 +134,105 @@ function montar() {
 }
 
 describe("DashboardPage: cabecera", () => {
-  it("saluda, muestra la fecha y los CTAs, sin métricas de vanidad", async () => {
+  it("saluda, muestra la fecha, la frase de estado y los CTAs, sin métricas de vanidad", async () => {
     conSesion();
-    tramitesPorEstado({ PENDIENTE_REVISION: paginaTramites([]) });
+    tramitesPorEstado({
+      PENDIENTE_REVISION: paginaTramites([tramite({ id: 1 })], 2),
+      APROBADO: paginaTramites([], 1),
+    });
     montar();
 
     const titulo = await screen.findByRole("heading", { level: 1 });
     expect(titulo.textContent).toMatch(/^Buen[oa]s (días|tardes|noches), Lucía$/);
     expect(screen.getByText(/\bde \d{4}$/)).toBeInTheDocument();
+    // Frase de estado con datos reales.
+    expect(await screen.findByText(/2 por revisar/)).toBeInTheDocument();
+    expect(screen.getByText(/1 por meter en OVZ/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Nuevo trámite" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /Primeros pasos/ })).toBeInTheDocument();
-    // Fuera del Inicio: ni «Tu actividad en Ganera», ni alertas, ni ganaderos.
+    // Sin métricas de vanidad.
     expect(screen.queryByText(/Tu actividad en Ganera/)).not.toBeInTheDocument();
-    expect(screen.queryByText(/Alertas activas/)).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Añadir ganadero" })).not.toBeInTheDocument();
+  });
+
+  it("sin nada pendiente, la frase dice que está todo al día", async () => {
+    conSesion();
+    tramitesPorEstado({});
+    montar();
+    expect(await screen.findByText(/Todo al día/)).toBeInTheDocument();
   });
 });
 
-describe("DashboardPage: tablero del día", () => {
-  it("muestra las tres columnas con sus conteos y trámites reales", async () => {
+describe("DashboardPage: estado del día", () => {
+  it("muestra el flujo con sus conteos reales y lleva a Control filtrado", async () => {
     conSesion();
     tramitesPorEstado({
-      PENDIENTE_REVISION: paginaTramites([tramite({ id: 1 }), tramite({ id: 2, tipoTramite: "BAJA_MUERTE" })], 3),
-      APROBADO: paginaTramites([tramite({ id: 5, estado: "APROBADO" })], 1),
-      RECHAZADO: paginaTramites([tramite({ id: 9, estado: "RECHAZADO" })], 1),
+      PENDIENTE_REVISION: paginaTramites([tramite({ id: 1 })], 4),
+      APROBADO: paginaTramites([], 2),
+      HECHO_EN_OVZ: paginaTramites([], 7),
     });
-    montar();
+    const router = montar();
 
-    const porRevisar = await screen.findByRole("region", { name: /Por revisar/ });
-    expect(within(porRevisar).getByRole("heading", { level: 2 }).textContent).toContain("3");
-    expect(within(porRevisar).getByText("Alta por nacimiento")).toBeInTheDocument();
-    expect(within(porRevisar).getByText("Baja por muerte")).toBeInTheDocument();
+    const estado = await screen.findByRole("region", { name: "Estado del día" });
+    // Los tres segmentos del flujo con sus etiquetas.
+    expect(within(estado).getByText("Por revisar")).toBeInTheDocument();
+    expect(within(estado).getByText("Aprobado · falta OVZ")).toBeInTheDocument();
+    expect(within(estado).getByText("Hecho en OVZ")).toBeInTheDocument();
+    // Conteos reales.
+    expect(await within(estado).findByText("4")).toBeInTheDocument();
+    expect(within(estado).getByText("2")).toBeInTheDocument();
+    expect(within(estado).getByText("7")).toBeInTheDocument();
 
-    const faltaOvz = screen.getByRole("region", { name: /Aprobado · falta OVZ/ });
-    expect(within(faltaOvz).getByRole("heading", { level: 2 }).textContent).toContain("1");
-
-    const rechazados = screen.getByRole("region", { name: /Rechazados y descartados/ });
-    expect(within(rechazados).getByRole("heading", { level: 2 }).textContent).toContain("1");
+    await userEvent.click(within(estado).getByRole("button", { name: /Por revisar/ }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/tramites"));
+    expect((router.state.location.state as { filtroEstado?: string }).filtroEstado).toBe("PENDIENTE_REVISION");
   });
+});
 
-  it("al abrir un trámite, la revisión se abre en el Inicio (sin navegar)", async () => {
+describe("DashboardPage: lo que necesita tu atención", () => {
+  it("lista los pendientes con su ganadero y abre la revisión en el Inicio (sin navegar)", async () => {
     conSesion();
-    tramitesPorEstado({ PENDIENTE_REVISION: paginaTramites([tramite({ id: 7 })], 1) });
+    tramitesPorEstado({
+      PENDIENTE_REVISION: paginaTramites(
+        [tramite({ id: 7, tipoTramite: "BAJA_MUERTE", ganaderoNombre: "José Martín Rosa" })],
+        1,
+      ),
+    });
     server.use(http.get(apiUrl("/tramites/:id"), ({ params }) => HttpResponse.json(detalle(Number(params.id)))));
     const router = montar();
 
-    const porRevisar = await screen.findByRole("region", { name: /Por revisar/ });
-    await userEvent.click(within(porRevisar).getByRole("button", { name: "Revisar trámite #7" }));
+    const panel = await screen.findByRole("region", { name: /Lo que necesita tu atención/ });
+    const fila = await within(panel).findByRole("button", { name: "Revisar trámite #7" });
+    expect(within(fila).getByText("Baja por muerte")).toBeInTheDocument();
+    expect(within(fila).getByText(/José Martín Rosa/)).toBeInTheDocument();
 
+    await userEvent.click(fila);
     const dialogo = await screen.findByRole("dialog");
     expect(within(dialogo).getByText("Trámite #7")).toBeInTheDocument();
     expect(router.state.location.pathname).toBe("/");
   });
 
-  it("una columna vacía muestra su texto honesto", async () => {
+  it("vacío: dice que no hay nada por revisar", async () => {
     conSesion();
-    tramitesPorEstado({ APROBADO: paginaTramites([], 0) });
+    tramitesPorEstado({ PENDIENTE_REVISION: paginaTramites([], 0) });
     montar();
 
-    const faltaOvz = await screen.findByRole("region", { name: /Aprobado · falta OVZ/ });
-    expect(within(faltaOvz).getByText("Nada pendiente de pasar a OVZ.")).toBeInTheDocument();
+    const panel = await screen.findByRole("region", { name: /Lo que necesita tu atención/ });
+    expect(await within(panel).findByText(/No hay nada por revisar ahora mismo/)).toBeInTheDocument();
   });
 
-  it("«Ver en Control» entra en Control ya filtrado por ese estado", async () => {
+  it("«Ver en Control» entra en Control ya filtrado por «por revisar»", async () => {
     conSesion();
-    tramitesPorEstado({ APROBADO: paginaTramites([tramite({ id: 5, estado: "APROBADO" })], 4) });
+    tramitesPorEstado({ PENDIENTE_REVISION: paginaTramites([tramite({ id: 1 })], 6) });
     const router = montar();
 
-    const faltaOvz = await screen.findByRole("region", { name: /Aprobado · falta OVZ/ });
-    await userEvent.click(within(faltaOvz).getByRole("button", { name: /Ver los 4 en Control/ }));
+    const panel = await screen.findByRole("region", { name: /Lo que necesita tu atención/ });
+    await userEvent.click(within(panel).getByRole("button", { name: /Ver los 6 en Control/ }));
     await waitFor(() => expect(router.state.location.pathname).toBe("/tramites"));
-    expect((router.state.location.state as { filtroEstado?: string }).filtroEstado).toBe("APROBADO");
+    expect((router.state.location.state as { filtroEstado?: string }).filtroEstado).toBe("PENDIENTE_REVISION");
   });
 
-  it("si una columna falla, lo dice y Reintentar vuelve a pedir el tablero", async () => {
+  it("si falla la carga, lo dice y Reintentar vuelve a pedir", async () => {
     conSesion();
     let intentos = 0;
     server.use(
@@ -200,11 +247,34 @@ describe("DashboardPage: tablero del día", () => {
     );
     montar();
 
-    const porRevisar = await screen.findByRole("region", { name: /Por revisar/ });
-    expect(await within(porRevisar).findByText("No se ha podido cargar")).toBeInTheDocument();
-    await userEvent.click(within(porRevisar).getByRole("button", { name: "Reintentar" }));
-
-    expect(await within(porRevisar).findByRole("button", { name: "Revisar trámite #1" })).toBeInTheDocument();
+    const panel = await screen.findByRole("region", { name: /Lo que necesita tu atención/ });
+    expect(await within(panel).findByText("No se ha podido cargar")).toBeInTheDocument();
+    await userEvent.click(within(panel).getByRole("button", { name: "Reintentar" }));
+    expect(await within(panel).findByRole("button", { name: "Revisar trámite #1" })).toBeInTheDocument();
     expect(intentos).toBe(2);
+  });
+});
+
+describe("DashboardPage: plazos y avisos", () => {
+  it("muestra las novedades reales", async () => {
+    conSesion();
+    conAlertas([
+      alerta({ id: "a1", titulo: "Baja por confirmar", detalle: "Vence el 1 de diciembre", severidad: "critical" }),
+    ]);
+    tramitesPorEstado({});
+    montar();
+
+    const panel = await screen.findByRole("region", { name: /Plazos y avisos/ });
+    expect(await within(panel).findByText("Baja por confirmar")).toBeInTheDocument();
+    expect(within(panel).getByText("Vence el 1 de diciembre")).toBeInTheDocument();
+  });
+
+  it("sin novedades, dice que estás al día", async () => {
+    conSesion();
+    tramitesPorEstado({});
+    montar();
+
+    const panel = await screen.findByRole("region", { name: /Plazos y avisos/ });
+    expect(await within(panel).findByText(/Estás al día/)).toBeInTheDocument();
   });
 });
