@@ -1,4 +1,5 @@
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { Link } from "react-router-dom";
 import { BellIcon, CircleAlertIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -16,24 +17,57 @@ const COLOR_PUNTO: Record<VarianteBadge, string> = {
   outline: "bg-muted-foreground",
 };
 
+/** Ancho máximo del panel (22rem) y margen al borde de la ventana / a la campana. */
+const ANCHO_PANEL_PX = 352;
+const MARGEN_PX = 8;
+
 /**
  * Campana de novedades: indicador siempre visible (desde cualquier pantalla) de los plazos y avisos
  * urgentes (idea #2). Badge con el número; al abrir, un panel con la lista, cada una enlazando a su
  * trámite o al calendario. Accesible: aria-expanded/haspopup, cierra con Esc o clic fuera, y al
  * abrir refresca para no quedarse obsoleta.
+ *
+ * El panel se pinta en un **portal** con `position: fixed` anclado a la campana: así se SUPERPONE
+ * sobre todo y nunca lo recorta el `overflow`/stacking de la barra lateral (antes, con
+ * `position: absolute` dentro de la barra, el panel salía cortado y «no se veía nada»).
  */
 export function CampanaNovedades() {
   const { items, total, cargando, error, recargar } = useNovedades();
   const [abierto, setAbierto] = useState(false);
-  const refContenedor = useRef<HTMLDivElement>(null);
+  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const botonRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const contador = textoContador(total);
+
+  // Coloca el panel (fixed) justo bajo la campana, alineado a su borde derecho y sin salirse de la
+  // ventana. Se recalcula al abrir y ante scroll/resize (en móvil la cabecera se desplaza al hacer
+  // scroll). getBoundingClientRect ya da coordenadas de viewport, que es lo que usa `position: fixed`.
+  useLayoutEffect(() => {
+    if (!abierto) return;
+    function colocar() {
+      const b = botonRef.current?.getBoundingClientRect();
+      if (!b) return;
+      const ancho = Math.min(window.innerWidth - MARGEN_PX * 2, ANCHO_PANEL_PX);
+      const left = Math.max(MARGEN_PX, Math.min(b.right - ancho, window.innerWidth - ancho - MARGEN_PX));
+      setPos({ top: b.bottom + MARGEN_PX, left });
+    }
+    colocar();
+    window.addEventListener("resize", colocar);
+    window.addEventListener("scroll", colocar, true);
+    return () => {
+      window.removeEventListener("resize", colocar);
+      window.removeEventListener("scroll", colocar, true);
+    };
+  }, [abierto]);
 
   useEffect(() => {
     if (!abierto) return;
     recargar();
     function fuera(e: MouseEvent) {
-      if (refContenedor.current && !refContenedor.current.contains(e.target as Node)) setAbierto(false);
+      const t = e.target as Node;
+      if (botonRef.current?.contains(t) || panelRef.current?.contains(t)) return;
+      setAbierto(false);
     }
     function esc(e: KeyboardEvent) {
       if (e.key === "Escape") setAbierto(false);
@@ -48,15 +82,16 @@ export function CampanaNovedades() {
   }, [abierto, recargar]);
 
   return (
-    <div ref={refContenedor} className="relative">
+    <>
       <button
+        ref={botonRef}
         type="button"
         onClick={() => setAbierto((v) => !v)}
         aria-haspopup="true"
         aria-expanded={abierto}
         aria-controls={panelId}
         aria-label={contador ? `Novedades (${total})` : "Novedades"}
-        className="relative grid size-9 place-items-center rounded-sm text-foreground outline-none hover:bg-gris-200 focus-visible:ring-3 focus-visible:ring-ring"
+        className="relative grid size-9 shrink-0 place-items-center rounded-md text-foreground outline-none transition-colors hover:bg-gris-200 aria-expanded:bg-gris-200 focus-visible:ring-3 focus-visible:ring-ring"
       >
         <BellIcon aria-hidden="true" className="size-[18px]" />
         {contador && (
@@ -69,67 +104,72 @@ export function CampanaNovedades() {
         )}
       </button>
 
-      {abierto && (
-        <div
-          id={panelId}
-          role="region"
-          aria-label="Novedades"
-          className="absolute right-0 top-[calc(100%+8px)] z-30 flex max-h-[min(70vh,28rem)] w-[min(92vw,22rem)] flex-col rounded-lg border border-border bg-card shadow-lg lg:right-auto lg:left-0 lg:top-auto lg:bottom-[calc(100%+8px)]"
-        >
-          <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-            <span className="text-sm font-bold">Novedades</span>
-            {!cargando && !error && (
-              <span className="text-[13px] text-muted-foreground tabular-nums">
-                {total === 0 ? "al día" : `${total} ${total === 1 ? "aviso" : "avisos"}`}
-              </span>
-            )}
-          </div>
+      {abierto &&
+        pos &&
+        createPortal(
+          <div
+            ref={panelRef}
+            id={panelId}
+            role="region"
+            aria-label="Novedades"
+            style={{ position: "fixed", top: pos.top, left: pos.left, width: `min(92vw, ${ANCHO_PANEL_PX}px)` }}
+            className="z-50 flex max-h-[min(70vh,28rem)] flex-col overflow-hidden rounded-lg border border-border bg-card shadow-lg motion-safe:animate-[subir-inicio_0.14s_ease-out_both]"
+          >
+            <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+              <span className="text-sm font-bold">Novedades</span>
+              {!cargando && !error && (
+                <span className="text-[13px] text-muted-foreground tabular-nums">
+                  {total === 0 ? "al día" : `${total} ${total === 1 ? "aviso" : "avisos"}`}
+                </span>
+              )}
+            </div>
 
-          <div className="min-h-0 flex-1 overflow-auto">
-            {cargando ? (
-              <p className="px-4 py-6 text-sm text-muted-foreground">Cargando…</p>
-            ) : error ? (
-              <div className="px-4 py-5">
-                <p className="flex items-center gap-2 text-sm text-destructive">
-                  <CircleAlertIcon className="size-4 shrink-0" />
-                  {mensajeDeError(error, "listar-tramites")}
+            <div className="min-h-0 flex-1 overflow-auto">
+              {cargando ? (
+                <p className="px-4 py-6 text-sm text-muted-foreground">Cargando…</p>
+              ) : error ? (
+                <div className="px-4 py-5">
+                  <p className="flex items-center gap-2 text-sm text-destructive">
+                    <CircleAlertIcon className="size-4 shrink-0" />
+                    {mensajeDeError(error, "listar-tramites")}
+                  </p>
+                  <button type="button" onClick={recargar} className={cn(CLASE_ENLACE, "mt-2 text-[13px] font-medium")}>
+                    Reintentar
+                  </button>
+                </div>
+              ) : items.length === 0 ? (
+                <p className="px-4 py-6 text-sm text-muted-foreground">
+                  Estás al día. No hay plazos ni trámites atascados ahora mismo.
                 </p>
-                <button type="button" onClick={recargar} className={cn(CLASE_ENLACE, "mt-2 text-[13px] font-medium")}>
-                  Reintentar
-                </button>
-              </div>
-            ) : items.length === 0 ? (
-              <p className="px-4 py-6 text-sm text-muted-foreground">
-                Estás al día. No hay plazos ni trámites atascados ahora mismo.
-              </p>
-            ) : (
-              <ul className="divide-y divide-border">
-                {items.map((item) => (
-                  <FilaNovedad key={item.id} item={item} onIr={() => setAbierto(false)} />
-                ))}
-              </ul>
-            )}
-          </div>
+              ) : (
+                <ul className="divide-y divide-border">
+                  {items.map((item) => (
+                    <FilaNovedad key={item.id} item={item} onIr={() => setAbierto(false)} />
+                  ))}
+                </ul>
+              )}
+            </div>
 
-          <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-2.5">
-            <Link
-              to="/tramites"
-              onClick={() => setAbierto(false)}
-              className={cn(CLASE_ENLACE, "text-[13px] font-medium")}
-            >
-              Ver los trámites
-            </Link>
-            <Link
-              to="/calendario"
-              onClick={() => setAbierto(false)}
-              className={cn(CLASE_ENLACE, "text-[13px] font-medium")}
-            >
-              Ver el calendario
-            </Link>
-          </div>
-        </div>
-      )}
-    </div>
+            <div className="flex items-center justify-between gap-3 border-t border-border px-4 py-2.5">
+              <Link
+                to="/tramites"
+                onClick={() => setAbierto(false)}
+                className={cn(CLASE_ENLACE, "text-[13px] font-medium")}
+              >
+                Ver los trámites
+              </Link>
+              <Link
+                to="/calendario"
+                onClick={() => setAbierto(false)}
+                className={cn(CLASE_ENLACE, "text-[13px] font-medium")}
+              >
+                Ver el calendario
+              </Link>
+            </div>
+          </div>,
+          document.body,
+        )}
+    </>
   );
 }
 
