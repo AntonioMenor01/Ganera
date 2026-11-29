@@ -169,31 +169,37 @@ export function InformesPage() {
         </Alert>
       )}
 
+      {/* KPIs como tarjetas de métrica (mismo lenguaje que el Inicio): la de acento rellena de rojo,
+          el resto blancas, número grande. */}
       <section
         aria-label="Indicadores"
-        className="grid grid-cols-1 border border-border bg-card sm:grid-cols-2 lg:grid-cols-4"
+        className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4"
       >
-        {kpis.map((k, i) => (
+        {kpis.map((k) => (
           <div
             key={k.label}
             className={cn(
-              "flex flex-col gap-2.5 px-5 py-5",
-              i > 0 && "border-t border-border sm:border-t-0 sm:border-l",
+              "flex flex-col gap-3 px-5 py-5",
+              k.accent
+                ? "border border-primary bg-primary text-primary-foreground"
+                : "border border-border bg-card",
             )}
           >
-            <span className="flex items-center gap-2 text-[13px] font-medium">
+            <span
+              className={cn(
+                "flex items-center gap-2 text-sm font-medium",
+                k.accent ? "text-primary-foreground" : "text-muted-foreground",
+              )}
+            >
               <k.Icono aria-hidden="true" className="size-4" />
               {k.label}
             </span>
-            <span
-              className={cn(
-                "text-[40px] leading-none font-bold tabular-nums",
-                k.accent && "text-primary",
-              )}
-            >
+            <span className="text-[40px] leading-none font-bold tracking-[-0.02em] tabular-nums">
               {cargando ? "…" : k.value != null ? k.value : "—"}
             </span>
-            <span className="text-[13px] text-muted-foreground">{k.foot}</span>
+            <span className={cn("text-[13px]", k.accent ? "text-primary-foreground/90" : "text-muted-foreground")}>
+              {k.foot}
+            </span>
           </div>
         ))}
       </section>
