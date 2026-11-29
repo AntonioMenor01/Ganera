@@ -49,13 +49,13 @@ export function BuscadorGlobal({ className }: { className?: string }) {
         type="button"
         onClick={() => setAbierto(true)}
         className={cn(
-          "flex items-center gap-2 border border-input bg-card px-3 py-2 text-sm text-muted-foreground outline-none transition-colors hover:border-gris-600 focus-visible:ring-3 focus-visible:ring-ring",
+          "flex items-center gap-2 rounded-md border border-input bg-card px-3 py-2 text-sm text-muted-foreground outline-none transition-colors hover:border-gris-600 focus-visible:ring-3 focus-visible:ring-ring",
           className,
         )}
       >
         <SearchIcon aria-hidden="true" className="size-4 shrink-0" />
         <span className="min-w-0 flex-1 truncate text-left">Buscar ganadero, crotal, REGA…</span>
-        <kbd className="hidden shrink-0 items-center gap-0.5 border border-border px-1.5 py-0.5 font-sans text-[11px] font-medium text-muted-foreground sm:inline-flex">
+        <kbd className="hidden shrink-0 items-center gap-0.5 rounded-sm border border-border px-1.5 py-0.5 font-sans text-[11px] font-medium text-muted-foreground sm:inline-flex">
           Ctrl K
         </kbd>
       </button>

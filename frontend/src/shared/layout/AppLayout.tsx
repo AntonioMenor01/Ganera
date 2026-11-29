@@ -163,7 +163,7 @@ export function AppLayout() {
               // sombras en reposo ni franjas laterales de color (slop).
               const claseEnlace = (activo: boolean) =>
                 cn(
-                  "group/nav flex shrink-0 items-center gap-2 px-3 py-2 text-sm whitespace-nowrap outline-none transition-[background-color,color,transform] duration-200 ease-[var(--ease-out-strong)] focus-visible:ring-3 focus-visible:ring-ring md:py-1.5 lg:h-11 lg:w-full lg:gap-3 lg:py-0",
+                  "group/nav flex shrink-0 items-center gap-2 rounded-md px-3 py-2 text-sm whitespace-nowrap outline-none transition-[background-color,color,transform] duration-200 ease-[var(--ease-out-strong)] focus-visible:ring-3 focus-visible:ring-ring md:py-1.5 lg:h-11 lg:w-full lg:gap-3 lg:py-0",
                   activo
                     ? "bg-sidebar-primary font-semibold text-sidebar-primary-foreground"
                     : "font-medium text-sidebar-foreground hover:bg-card lg:hover:translate-x-0.5",
@@ -219,7 +219,7 @@ export function AppLayout() {
               <CampanaNovedades />
             </div>
             {/* Tarjeta de usuario del mock v2: iniciales + nombre + email + estado de suscripción. */}
-            <div className="flex min-w-0 items-center gap-3 lg:flex-col lg:items-stretch lg:gap-2.5 lg:border lg:border-border lg:bg-card lg:p-2.5">
+            <div className="flex min-w-0 items-center gap-3 lg:flex-col lg:items-stretch lg:gap-2.5 lg:rounded-lg lg:border lg:border-border lg:bg-card lg:p-2.5">
               {usuario && (
                 <Link
                   to="/configuracion"
@@ -228,7 +228,7 @@ export function AppLayout() {
                 >
                   <span
                     aria-hidden="true"
-                    className="grid size-8 shrink-0 place-items-center bg-rojo-100 text-xs font-bold text-rojo-800"
+                    className="grid size-8 shrink-0 place-items-center rounded-md bg-rojo-100 text-xs font-bold text-rojo-800"
                   >
                     {iniciales(usuario.nombre, usuario.email)}
                   </span>

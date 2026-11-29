@@ -163,7 +163,7 @@ function FichaCargando() {
         <div className="h-6 w-56 max-w-full rounded-sm bg-muted motion-safe:animate-pulse" />
         <div className="h-4 w-28 rounded-sm bg-muted motion-safe:animate-pulse" />
       </div>
-      <div aria-hidden="true" className="h-40 border border-border bg-card" />
+      <div aria-hidden="true" className="h-40 rounded-lg border border-border bg-card" />
     </div>
   );
 }
@@ -209,7 +209,7 @@ function Ficha({
       <div className="flex min-w-0 flex-wrap items-center gap-4 border-b-2 border-divisor pb-5">
         <span
           aria-hidden="true"
-          className="grid size-14 shrink-0 place-items-center bg-foreground text-lg font-bold text-background"
+          className="grid size-14 shrink-0 place-items-center rounded-md bg-foreground text-lg font-bold text-background"
         >
           {iniciales(ganadero.nombre)}
         </span>
@@ -508,7 +508,7 @@ function AccesoOvz({
     return (
       <section
         aria-labelledby={ID_TITULO_OVZ}
-        className="flex flex-col gap-2 border border-border bg-card p-5"
+        className="flex flex-col gap-2 rounded-lg border border-border bg-card p-5"
       >
         <h2 id={ID_TITULO_OVZ} className="text-sm font-bold text-muted-foreground">
           Acceso a OVZ.net
@@ -553,7 +553,7 @@ function AccesoOvz({
   return (
     <section
       aria-labelledby={ID_TITULO_OVZ}
-      className="flex flex-col gap-3 border border-border bg-card p-5"
+      className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5"
     >
       <h2 id={ID_TITULO_OVZ} className="text-sm font-bold text-muted-foreground">
         Acceso a OVZ.net
@@ -690,7 +690,7 @@ function DocumentosOvz({ ganaderoId }: { ganaderoId: number }) {
   if (vista.estado === "cargando") return null;
   if (vista.estado === "error") {
     return (
-      <section aria-labelledby={ID_TITULO_DOCS_OVZ} className="flex flex-col gap-2 border border-border bg-card p-5">
+      <section aria-labelledby={ID_TITULO_DOCS_OVZ} className="flex flex-col gap-2 rounded-lg border border-border bg-card p-5">
         <h2 id={ID_TITULO_DOCS_OVZ} className="text-sm font-bold text-muted-foreground">
           Documentos de OVZ
         </h2>
@@ -709,7 +709,7 @@ function DocumentosOvz({ ganaderoId }: { ganaderoId: number }) {
   if (vista.documentos.length === 0) return null;
 
   return (
-    <section aria-labelledby={ID_TITULO_DOCS_OVZ} className="flex flex-col gap-3 border border-border bg-card p-5">
+    <section aria-labelledby={ID_TITULO_DOCS_OVZ} className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5">
       <h2 id={ID_TITULO_DOCS_OVZ} className="text-sm font-bold text-muted-foreground">
         Documentos de OVZ
       </h2>
@@ -813,7 +813,7 @@ function SeccionExplotacion({
     <section
       id={idSeccion(explotacion.id)}
       aria-labelledby={idTitulo}
-      className="scroll-mt-6 border border-border bg-card"
+      className="scroll-mt-6 rounded-lg border border-border bg-card"
     >
       <header className="flex min-h-14 flex-wrap items-center justify-between gap-2 border-b-2 border-divisor px-5 py-2">
         <div className="min-w-0">

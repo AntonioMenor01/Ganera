@@ -363,7 +363,7 @@ export function CalendarioPage() {
             )}
           </div>
 
-          <aside className="border border-border bg-card p-5">
+          <aside className="rounded-lg border border-border bg-card p-5">
             {!seleccionado && (
               <p className="text-sm text-muted-foreground">
                 {cargando

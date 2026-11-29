@@ -620,7 +620,7 @@ function Cuerpo({
             {/* Derecha: lo que Ganera entendió. */}
             <section
               aria-label="Datos del trámite"
-              className="flex min-w-0 flex-col gap-5 border border-border bg-card"
+              className="flex min-w-0 flex-col gap-5 rounded-lg border border-border bg-card"
             >
               <div className="flex h-14 min-w-0 items-center gap-2.5 border-b-2 border-divisor px-5">
                 <span className="shrink-0 text-lg font-bold">Datos del trámite</span>
@@ -660,7 +660,7 @@ function CabeceraIconoTipo({ tipo }: { tipo: string | null }) {
   return (
     <span
       aria-hidden="true"
-      className="grid size-12 shrink-0 place-items-center bg-muted text-muted-foreground"
+      className="grid size-12 shrink-0 place-items-center rounded-md bg-muted text-muted-foreground"
     >
       <IconoTramite nombre={icono} className="size-6" />
     </span>
@@ -680,7 +680,7 @@ function MensajeOriginal({
   return (
     <section
       aria-labelledby={idTitulo}
-      className={cn("flex min-w-0 flex-col border border-border bg-card", className)}
+      className={cn("flex min-w-0 flex-col rounded-lg border border-border bg-card", className)}
     >
       <div className="flex h-14 items-center border-b-2 border-divisor px-5">
         <h3
@@ -1088,7 +1088,7 @@ function CamposOvzEditables({
                   const v = e.target.value;
                   revision.cambiarCampoOvz(campo, v === "" ? null : v);
                 }}
-                className="flex h-10 w-full border border-input bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                className="flex h-10 w-full rounded-md border border-input bg-card px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
               />
             </Campo>
           );

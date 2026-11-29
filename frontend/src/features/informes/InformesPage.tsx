@@ -181,8 +181,8 @@ export function InformesPage() {
             className={cn(
               "flex flex-col gap-3 px-5 py-5",
               k.accent
-                ? "border border-primary bg-primary text-primary-foreground"
-                : "border border-border bg-card",
+                ? "rounded-lg border border-primary bg-primary text-primary-foreground"
+                : "rounded-lg border border-border bg-card",
             )}
           >
             <span
@@ -205,7 +205,7 @@ export function InformesPage() {
       </section>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-        <section className="border border-border bg-card">
+        <section className="rounded-lg border border-border bg-card">
           <div className="flex h-14 items-center gap-2.5 border-b-2 border-divisor px-5">
             <ChartColumnIcon aria-hidden="true" className="size-4" />
             <h2 className="text-lg font-bold">Trámites por estado</h2>
@@ -228,7 +228,7 @@ export function InformesPage() {
           </div>
         </section>
 
-        <section className="border border-border bg-card">
+        <section className="rounded-lg border border-border bg-card">
           <div className="flex h-14 items-center gap-2.5 border-b-2 border-divisor px-5">
             <ClipboardListIcon aria-hidden="true" className="size-4" />
             <h2 className="text-lg font-bold">Detalle por estado</h2>
@@ -255,7 +255,7 @@ export function InformesPage() {
         </section>
       </div>
 
-      <section className="border border-border bg-card">
+      <section className="rounded-lg border border-border bg-card">
         <div className="flex h-14 items-center gap-2.5 border-b-2 border-divisor px-5">
           <UsersIcon aria-hidden="true" className="size-4" />
           <h2 className="flex-1 text-lg font-bold">Actividad por ganadero</h2>

@@ -76,9 +76,11 @@
   --chart-4: oklch(0.371 0 0);
   --chart-5: oklch(0.269 0 0);
 
-  /* Radio 0 (diseno v2 de Alvaro): todo recto. Todos los --radius-* derivan de este, asi que
-     cualquier rounded-sm...rounded-4xl sale a 0. */
-  --radius: 0px;
+  /* Redondeo sutil (2026-11-29, aprobado por Alvaro): base 8px. Todos los --radius-* derivan de
+     este por multiplicacion (sm 4.8 / md 6.4 / lg 8 / xl 11.2 px), asi que cambiar solo esta linea
+     ajusta toda la escala. Suave y moderno, sin pasarse (tarjetas <=16px). rounded-none y
+     rounded-full siguen fijos donde se usan a proposito. */
+  --radius: 0.5rem;
 
   /* Curvas de easing (design-engineering, Emil): las de CSS son flojas. Para feedback de UI
      (pulsar, entrar) una ease-out fuerte que arranca rápido y asienta suave. */

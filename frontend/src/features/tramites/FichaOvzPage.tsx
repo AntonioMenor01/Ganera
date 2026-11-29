@@ -355,7 +355,7 @@ function FichaCargando() {
         <div className="h-6 w-48 max-w-full bg-muted motion-safe:animate-pulse" />
         <div className="h-4 w-64 max-w-full bg-muted motion-safe:animate-pulse" />
       </div>
-      <div aria-hidden="true" className="h-48 border border-border bg-card" />
+      <div aria-hidden="true" className="h-48 rounded-lg border border-border bg-card" />
     </div>
   );
 }
@@ -735,7 +735,7 @@ function Seccion({
 }) {
   const idTitulo = useId();
   return (
-    <section aria-labelledby={idTitulo} className="border border-border bg-card">
+    <section aria-labelledby={idTitulo} className="rounded-lg border border-border bg-card">
       <header className="border-b border-border px-4 py-3">
         <h2 id={idTitulo} className="text-base font-bold">
           {bloque.titulo}

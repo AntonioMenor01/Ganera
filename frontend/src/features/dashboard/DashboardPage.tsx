@@ -56,7 +56,7 @@ const TAMANIO_ACTIVIDAD = 5;
  * 0, marca). Minimalismo (ref. dashboard limpio tipo Donezo): nada de glass, degradados ni sombras
  * en reposo; las superficies se separan por el borde fino sobre el fondo gris, y el color aparece
  * solo en el acento (una tarjeta y las acciones), nunca como relleno. */
-const PANEL = "border border-border bg-card";
+const PANEL = "rounded-lg border border-border bg-card";
 
 type Carga =
   | { fase: "cargando" }
@@ -286,8 +286,8 @@ function TarjetaEstado({
       className={cn(
         "group flex flex-col gap-3 px-5 py-5 text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring",
         acento
-          ? "border border-primary bg-primary text-primary-foreground hover:bg-primary-hover"
-          : "border border-border bg-card hover:bg-gris-100",
+          ? "rounded-lg border border-primary bg-primary text-primary-foreground hover:bg-primary-hover"
+          : "rounded-lg border border-border bg-card hover:bg-gris-100",
       )}
     >
       <span className="flex items-center justify-between gap-2">
@@ -335,14 +335,14 @@ function PanelAtencion({
       )}
     >
       <div className="flex items-start gap-3 border-b border-border px-5 py-4">
-        <span className="mt-0.5 grid size-8 shrink-0 place-items-center bg-primary/10 text-primary">
+        <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
           <EyeIcon aria-hidden="true" className="size-[18px]" />
         </span>
         <div className="min-w-0 flex-1">
           <h2 id="inicio-atencion" className="flex items-center gap-2 text-base font-bold">
             Lo que necesita tu atención
             {ok && (
-              <span className="inline-grid min-w-6 place-items-center bg-muted px-1.5 text-sm font-semibold tabular-nums">
+              <span className="inline-grid min-w-6 place-items-center rounded-md bg-muted px-1.5 text-sm font-semibold tabular-nums">
                 {ok.porRevisar}
               </span>
             )}
@@ -423,7 +423,7 @@ function FilaAtencion({ tramite, onRevisar }: { tramite: Tramite; onRevisar: (id
       onClick={() => onRevisar(tramite.id)}
       className="flex w-full items-center gap-3 px-5 py-3.5 text-left outline-none transition-colors hover:bg-foreground/[0.03] focus-visible:bg-foreground/[0.03] focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring"
     >
-      <span className="grid size-9 shrink-0 place-items-center bg-foreground/[0.05] text-muted-foreground">
+      <span className="grid size-9 shrink-0 place-items-center rounded-md bg-foreground/[0.05] text-muted-foreground">
         {icono ? <IconoTramite nombre={icono} className="size-[18px]" /> : <EyeIcon className="size-[18px]" aria-hidden="true" />}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -464,14 +464,14 @@ function PanelPlazos({
       )}
     >
       <div className="flex items-start gap-3 border-b border-border px-5 py-4">
-        <span className="mt-0.5 grid size-8 shrink-0 place-items-center bg-warning-foreground/10 text-warning-foreground">
+        <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-md bg-warning-foreground/10 text-warning-foreground">
           <CalendarClockIcon aria-hidden="true" className="size-[18px]" />
         </span>
         <div className="min-w-0 flex-1">
           <h2 id="inicio-plazos" className="flex items-center gap-2 text-base font-bold">
             Plazos y avisos
             {!cargando && !error && items.length > 0 && (
-              <span className="inline-grid min-w-6 place-items-center bg-muted px-1.5 text-sm font-semibold tabular-nums">
+              <span className="inline-grid min-w-6 place-items-center rounded-md bg-muted px-1.5 text-sm font-semibold tabular-nums">
                 {items.length}
               </span>
             )}
@@ -496,7 +496,7 @@ function PanelPlazos({
           </p>
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center gap-2 px-5 py-10 text-center">
-            <span className="grid size-10 place-items-center bg-success/40 text-success-foreground">
+            <span className="grid size-10 place-items-center rounded-md bg-success/40 text-success-foreground">
               <CircleCheckIcon aria-hidden="true" className="size-5" />
             </span>
             <p className="text-sm text-muted-foreground">Estás al día. No hay plazos ni trámites atascados.</p>
@@ -567,14 +567,14 @@ function PanelActividad({
       )}
     >
       <div className="flex items-start gap-3 border-b border-border px-5 py-4">
-        <span className="mt-0.5 grid size-8 shrink-0 place-items-center bg-success/50 text-success-foreground">
+        <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-md bg-success/50 text-success-foreground">
           <HistoryIcon aria-hidden="true" className="size-[18px]" />
         </span>
         <div className="min-w-0 flex-1">
           <h2 id="inicio-actividad" className="flex items-center gap-2 text-base font-bold">
             Actividad reciente
             {ok && ok.hechos > 0 && (
-              <span className="inline-grid min-w-6 place-items-center bg-muted px-1.5 text-sm font-semibold tabular-nums">
+              <span className="inline-grid min-w-6 place-items-center rounded-md bg-muted px-1.5 text-sm font-semibold tabular-nums">
                 {ok.hechos}
               </span>
             )}
@@ -645,7 +645,7 @@ function FilaActividad({ tramite, onAbrir }: { tramite: Tramite; onAbrir: (id: n
       onClick={() => onAbrir(tramite.id)}
       className="flex w-full items-center gap-3 px-5 py-3.5 text-left outline-none transition-colors hover:bg-foreground/[0.03] focus-visible:bg-foreground/[0.03] focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring"
     >
-      <span className="grid size-9 shrink-0 place-items-center bg-success/40 text-success-foreground">
+      <span className="grid size-9 shrink-0 place-items-center rounded-md bg-success/40 text-success-foreground">
         {icono ? <IconoTramite nombre={icono} className="size-[18px]" /> : <CircleCheckIcon className="size-[18px]" aria-hidden="true" />}
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -685,7 +685,7 @@ function PanelMensajes({
     >
       <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
         <div className="flex items-start gap-3">
-          <span className="mt-0.5 grid size-8 shrink-0 place-items-center bg-primary/10 text-primary">
+          <span className="mt-0.5 grid size-8 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
             <MessageCircleIcon aria-hidden="true" className="size-[18px]" />
           </span>
           <div className="min-w-0">
@@ -719,7 +719,7 @@ function PanelMensajes({
           </div>
         ) : !hayAlguno ? (
           <div className="flex flex-col items-center gap-2 px-5 py-12 text-center">
-            <span className="grid size-11 place-items-center bg-primary/10 text-primary">
+            <span className="grid size-11 place-items-center rounded-md bg-primary/10 text-primary">
               <MessageCircleIcon aria-hidden="true" className="size-6" />
             </span>
             <p className="max-w-md text-sm text-muted-foreground">
@@ -752,7 +752,7 @@ function BurbujaMensaje({ mensaje, onAbrir }: { mensaje: MensajeInicio; onAbrir:
       onClick={onAbrir}
       className="group flex w-full items-start gap-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring"
     >
-      <span className="grid size-9 shrink-0 place-items-center bg-primary/10 text-primary">
+      <span className="grid size-9 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
         <MessageCircleIcon aria-hidden="true" className="size-[18px]" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-1.5">

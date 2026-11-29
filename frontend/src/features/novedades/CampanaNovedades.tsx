@@ -62,7 +62,7 @@ export function CampanaNovedades() {
         {contador && (
           <span
             aria-hidden="true"
-            className="absolute -top-0.5 -right-0.5 grid min-w-4 place-items-center bg-danger px-1 text-[10px] leading-4 font-bold text-danger-foreground tabular-nums"
+            className="absolute -top-0.5 -right-0.5 grid min-w-4 place-items-center rounded-md bg-danger px-1 text-[10px] leading-4 font-bold text-danger-foreground tabular-nums"
           >
             {contador}
           </span>
@@ -74,7 +74,7 @@ export function CampanaNovedades() {
           id={panelId}
           role="region"
           aria-label="Novedades"
-          className="absolute right-0 top-[calc(100%+8px)] z-30 flex max-h-[min(70vh,28rem)] w-[min(92vw,22rem)] flex-col border border-border bg-card shadow-lg lg:right-auto lg:left-0 lg:top-auto lg:bottom-[calc(100%+8px)]"
+          className="absolute right-0 top-[calc(100%+8px)] z-30 flex max-h-[min(70vh,28rem)] w-[min(92vw,22rem)] flex-col rounded-lg border border-border bg-card shadow-lg lg:right-auto lg:left-0 lg:top-auto lg:bottom-[calc(100%+8px)]"
         >
           <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
             <span className="text-sm font-bold">Novedades</span>
