@@ -8,15 +8,16 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        default: "bg-primary text-primary-foreground hover:bg-primary-hover",
+        default:
+          "bg-primary text-primary-foreground hover:bg-primary-hover motion-safe:hover:-translate-y-px",
         outline:
-          "border-input bg-card hover:bg-gris-200 hover:text-foreground aria-expanded:bg-gris-200 aria-expanded:text-foreground dark:bg-input/30 dark:hover:bg-input/50",
+          "border-input bg-card hover:bg-gris-200 hover:text-foreground aria-expanded:bg-gris-200 aria-expanded:text-foreground motion-safe:hover:not-aria-expanded:-translate-y-px dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:
           "hover:bg-gris-200 hover:text-foreground aria-expanded:bg-gris-200 aria-expanded:text-foreground dark:hover:bg-muted/50",
         destructive:
-          "border-destructive bg-card text-destructive hover:bg-danger dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
+          "border-destructive bg-card text-destructive hover:bg-danger motion-safe:hover:-translate-y-px dark:bg-destructive/20 dark:hover:bg-destructive/30 dark:focus-visible:ring-destructive/40",
         link: "text-enlace underline-offset-4 hover:underline",
       },
       size: {
