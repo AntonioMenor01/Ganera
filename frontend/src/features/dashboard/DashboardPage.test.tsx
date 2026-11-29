@@ -278,3 +278,39 @@ describe("DashboardPage: plazos y avisos", () => {
     expect(await within(panel).findByText(/Estás al día/)).toBeInTheDocument();
   });
 });
+
+describe("DashboardPage: actividad reciente", () => {
+  it("muestra lo último hecho en OVZ con quién y cuándo", async () => {
+    conSesion();
+    tramitesPorEstado({
+      HECHO_EN_OVZ: paginaTramites(
+        [
+          tramite({
+            id: 42,
+            estado: "HECHO_EN_OVZ",
+            tipoTramite: "BAJA_MUERTE",
+            ganaderoNombre: "José Martín Rosa",
+            hechoEnOvzEn: "2026-10-07T10:30:00Z",
+            hechoEnOvzPorNombre: "Ana Pérez",
+          }),
+        ],
+        1,
+      ),
+    });
+    montar();
+
+    const panel = await screen.findByRole("region", { name: /Actividad reciente/ });
+    const fila = await within(panel).findByRole("button", { name: "Ver trámite #42" });
+    expect(within(fila).getByText(/Baja por muerte/)).toBeInTheDocument();
+    expect(within(fila).getByText(/Hecho en OVZ por Ana Pérez/)).toBeInTheDocument();
+  });
+
+  it("sin nada hecho, lo dice de forma honesta", async () => {
+    conSesion();
+    tramitesPorEstado({});
+    montar();
+
+    const panel = await screen.findByRole("region", { name: /Actividad reciente/ });
+    expect(await within(panel).findByText(/Aún no hay actividad reciente/)).toBeInTheDocument();
+  });
+});
