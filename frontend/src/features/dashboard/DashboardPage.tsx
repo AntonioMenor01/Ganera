@@ -8,6 +8,7 @@ import {
   CircleCheckIcon,
   CompassIcon,
   EyeIcon,
+  HistoryIcon,
   PlusIcon,
   TriangleAlertIcon,
   type LucideIcon,
@@ -18,6 +19,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { aErrorApi, mensajeDeError, type ErrorApi } from "@/shared/api/errores";
 import { useAuth } from "@/shared/auth/AuthContext";
 import { etiquetaTipoTramite, iconoTipoTramite, type EstadoTramite } from "@/features/tramites/etiquetas";
+import { textoHechoEnOvz } from "@/features/tramites/hechoEnOvz";
 import { IconoTramite } from "@/features/tramites/IconoTramite";
 import { TramiteReviewDialog } from "@/features/tramites/TramiteReviewDialog";
 import { AltaTramiteDialog } from "@/features/tramites/AltaTramiteDialog";
@@ -40,10 +42,13 @@ import { fechaLargaMadrid, nombrePila, saludo } from "./saludo";
  *  1. Cabecera glass: saludo + fecha + frase de estado real + acciones.
  *  2. «Estado del día»: el flujo Por revisar → Aprobado·falta OVZ → Hecho en OVZ, como una tira única.
  *  3. Fila principal: «Lo que necesita tu atención» (feed de pendientes, se revisa aquí) + «Plazos y avisos».
+ *  4. «Actividad reciente»: lo último cerrado en OVZ, con quién y cuándo (supervisión, no vanidad).
  */
 
 /** Cuántos pendientes se previsualizan en el feed de atención (el contador real sale de totalElements). */
 const TAMANIO_FEED = 5;
+/** Cuántos «hechos en OVZ» recientes se muestran en «Actividad reciente». */
+const TAMANIO_ACTIVIDAD = 5;
 
 /** Material «glass» compartido (sin fondo): borde claro de realce + aro fino para definirlo sobre
  * fondo claro, desenfoque y sombra de flotación. Cuadrado (radio 0, identidad de marca). */
@@ -61,7 +66,14 @@ const HERO =
 type Carga =
   | { fase: "cargando" }
   | { fase: "error"; error: ErrorApi }
-  | { fase: "ok"; porRevisar: number; muestra: Tramite[]; faltaOvz: number; hechos: number };
+  | {
+      fase: "ok";
+      porRevisar: number;
+      muestra: Tramite[];
+      faltaOvz: number;
+      hechos: number;
+      hechosMuestra: Tramite[];
+    };
 
 export function DashboardPage() {
   const { usuario } = useAuth();
@@ -85,7 +97,7 @@ export function DashboardPage() {
     Promise.all([
       listarTramites(0, TAMANIO_FEED, "PENDIENTE_REVISION"),
       listarTramites(0, 1, "APROBADO"),
-      listarTramites(0, 1, "HECHO_EN_OVZ"),
+      listarTramites(0, TAMANIO_ACTIVIDAD, "HECHO_EN_OVZ"),
     ])
       .then(([pendientes, aprobado, hecho]) => {
         if (cancelado) return;
@@ -95,6 +107,7 @@ export function DashboardPage() {
           muestra: pendientes.content,
           faltaOvz: aprobado.totalElements,
           hechos: hecho.totalElements,
+          hechosMuestra: hecho.content,
         });
       })
       .catch((err: unknown) => {
@@ -169,10 +182,12 @@ export function DashboardPage() {
 
       <EstadoDelDia carga={carga} onReintentar={recargar} onIr={verEnControl} />
 
-      <div className="grid flex-1 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <PanelAtencion carga={carga} onRevisar={setTramiteSeleccionado} onReintentar={recargar} onVerTodos={() => verEnControl("PENDIENTE_REVISION")} />
         <PanelPlazos novedades={novedades} onIr={irANovedad} />
       </div>
+
+      <PanelActividad carga={carga} onAbrir={setTramiteSeleccionado} onVerTodos={() => verEnControl("HECHO_EN_OVZ")} />
 
       <TramiteReviewDialog
         tramiteId={tramiteSeleccionado}
@@ -530,6 +545,123 @@ function FilaPlazo({ item, onIr }: { item: ItemNovedad; onIr: () => void }) {
         <span className="min-w-0 truncate text-sm text-muted-foreground">{item.detalle}</span>
       </span>
       <ChevronRightIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+    </button>
+  );
+}
+
+// -------------------------------------------------------------------------- Actividad reciente
+
+/** El pulso del día: lo último que el equipo ha cerrado en OVZ, con quién y cuándo. Da supervisión
+ * al gestor (y aprovecha que el backend guarda quién hizo qué). No es métrica de vanidad: es trabajo
+ * real, con nombre y hora. Cada fila reabre su revisión (en estado «hecho», solo lectura). */
+function PanelActividad({
+  carga,
+  onAbrir,
+  onVerTodos,
+}: {
+  carga: Carga;
+  onAbrir: (id: number) => void;
+  onVerTodos: () => void;
+}) {
+  const ok = carga.fase === "ok" ? carga : null;
+  return (
+    <section
+      aria-labelledby="inicio-actividad"
+      className={cn(
+        "flex flex-col motion-safe:animate-[subir-inicio_0.5s_ease-out_both] [animation-delay:240ms]",
+        PANEL,
+      )}
+    >
+      <div className="flex items-start gap-3 border-b border-[color-mix(in_srgb,#201e1d_8%,transparent)] px-5 py-4">
+        <span className="mt-0.5 grid size-8 shrink-0 place-items-center bg-success/50 text-success-foreground">
+          <HistoryIcon aria-hidden="true" className="size-[18px]" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 id="inicio-actividad" className="flex items-center gap-2 text-base font-bold">
+            Actividad reciente
+            {ok && ok.hechos > 0 && (
+              <span className="inline-grid min-w-6 place-items-center bg-muted px-1.5 text-sm font-semibold tabular-nums">
+                {ok.hechos}
+              </span>
+            )}
+          </h2>
+          <p className="mt-0.5 text-[13px] text-muted-foreground">Lo último que tu equipo ha cerrado en OVZ.</p>
+        </div>
+      </div>
+
+      <div className="min-h-0 flex-1">
+        {carga.fase === "error" ? (
+          <p className="px-5 py-10 text-center text-sm text-muted-foreground">
+            No se ha podido cargar la actividad reciente.
+          </p>
+        ) : carga.fase === "cargando" ? (
+          <div className="flex flex-col" aria-hidden="true">
+            {[0, 1].map((i) => (
+              <div
+                key={i}
+                className="h-[64px] animate-pulse border-b border-[color-mix(in_srgb,#201e1d_6%,transparent)] bg-foreground/[0.03] last:border-b-0"
+              />
+            ))}
+          </div>
+        ) : ok && ok.hechosMuestra.length === 0 ? (
+          <p className="px-5 py-10 text-center text-sm text-muted-foreground">
+            Aún no hay actividad reciente. Lo que marques como hecho en OVZ aparecerá aquí.
+          </p>
+        ) : (
+          <ul className="flex flex-col sm:grid sm:grid-cols-2">
+            {ok?.hechosMuestra.map((tramite, i) => (
+              <li
+                key={tramite.id}
+                className={cn(
+                  "border-b border-[color-mix(in_srgb,#201e1d_6%,transparent)]",
+                  // En dos columnas, el borde derecho separa las parejas; la última fila sin borde abajo.
+                  "sm:[&:nth-last-child(-n+2)]:border-b-0 sm:[&:nth-child(odd)]:border-r",
+                  i === (ok?.hechosMuestra.length ?? 0) - 1 && "border-b-0",
+                )}
+              >
+                <FilaActividad tramite={tramite} onAbrir={onAbrir} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+
+      {ok && ok.hechos > ok.hechosMuestra.length && (
+        <div className="border-t border-[color-mix(in_srgb,#201e1d_8%,transparent)] px-5 py-3">
+          <button
+            type="button"
+            onClick={onVerTodos}
+            className="text-[13px] font-medium text-enlace outline-none hover:underline focus-visible:underline focus-visible:ring-3 focus-visible:ring-ring"
+          >
+            Ver todo en Control
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function FilaActividad({ tramite, onAbrir }: { tramite: Tramite; onAbrir: (id: number) => void }) {
+  const icono = iconoTipoTramite(tramite.tipoTramite);
+  const ganadero = tramite.ganaderoNombre?.trim() || undefined;
+  return (
+    <button
+      type="button"
+      aria-label={`Ver trámite #${tramite.id}`}
+      onClick={() => onAbrir(tramite.id)}
+      className="flex w-full items-center gap-3 px-5 py-3.5 text-left outline-none transition-colors hover:bg-foreground/[0.03] focus-visible:bg-foreground/[0.03] focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring"
+    >
+      <span className="grid size-9 shrink-0 place-items-center bg-success/40 text-success-foreground">
+        {icono ? <IconoTramite nombre={icono} className="size-[18px]" /> : <CircleCheckIcon className="size-[18px]" aria-hidden="true" />}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate font-medium">
+          {tramite.tipoTramite ? etiquetaTipoTramite(tramite.tipoTramite) : "Sin determinar"}
+          {ganadero && <span className="font-normal text-muted-foreground"> · {ganadero}</span>}
+        </span>
+        <span className="min-w-0 truncate text-sm text-muted-foreground">{textoHechoEnOvz(tramite)}</span>
+      </span>
+      <ChevronRightIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
     </button>
   );
 }
