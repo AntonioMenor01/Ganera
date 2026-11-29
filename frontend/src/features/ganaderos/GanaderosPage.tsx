@@ -206,7 +206,7 @@ export function GanaderosPage() {
       )}
 
       {/* La tabla hace scroll horizontal dentro de su contenedor, nunca la página (H12). */}
-      <div className="min-w-0 border border-border bg-card">
+      <div className="min-w-0 rounded-lg border border-border bg-card">
         {/* WCAG 4.1.3: estado siempre montado y fuera de aria-busy; solo cambia su texto, así el
             lector de pantalla lo anuncia (uno que aparece ya lleno dentro de un contenedor ocupado
             suele perderse). */}

@@ -950,7 +950,7 @@ describe("FichaOvzPage: honestidad tras las acciones y con errores (M1)", () => 
 });
 
 describe("FichaOvzPage: piel (diseño fase 1)", () => {
-  it("cabecera con el divisor de 2 px, secciones como tarjetas rectas con borde y la cita sobre Fondo", async () => {
+  it("cabecera con el divisor de 2 px, secciones como tarjetas con borde y esquinas suaves y la cita sobre Fondo", async () => {
     responderCon(() => HttpResponse.json(detalle()));
     montar();
     await screen.findByRole("heading", { level: 1 });
@@ -958,8 +958,9 @@ describe("FichaOvzPage: piel (diseño fase 1)", () => {
     const cabecera = screen.getAllByRole("banner")[0];
     expect(cabecera).toHaveClass("sticky", "bg-sidebar", "border-b-2", "border-divisor");
     const seccion = screen.getByRole("region", { name: "Entrar en OVZ" });
-    expect(seccion).toHaveClass("bg-card", "border", "border-border");
-    expect(seccion.className).not.toMatch(/ring-foreground\/10|rounded/);
+    // Tarjeta plana con borde fino y el redondeo sutil de marca (base 8px); nunca el aro «glass».
+    expect(seccion).toHaveClass("bg-card", "border", "border-border", "rounded-lg");
+    expect(seccion.className).not.toMatch(/ring-foreground\/10/);
     // «Copiar», secundario de 30 px.
     expect(screen.getByRole("button", { name: "Copiar NIF del titular" })).toHaveClass("border-input", "h-[30px]");
     const cita = screen.getByText("Se ha muerto la 1234 esta mañana").closest("blockquote");

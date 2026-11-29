@@ -227,7 +227,7 @@ export function ConfiguracionPage() {
               <ul className="divide-y divide-border border border-border">
                 <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
                   <div className="flex items-center gap-3">
-                    <span className="grid size-10 place-items-center bg-muted text-[13px] font-bold">
+                    <span className="grid size-10 place-items-center rounded-md bg-muted text-[13px] font-bold">
                       {iniciales(usuario?.nombre)}
                     </span>
                     <div>
@@ -246,7 +246,7 @@ export function ConfiguracionPage() {
           {seccion === "ovz" && (
             <Panel titulo="OVZ.net (Cañada)">
               <div className="flex flex-wrap items-center gap-4 border-b-2 border-divisor pb-5">
-                <span className="grid size-12 place-items-center bg-muted text-muted-foreground">
+                <span className="grid size-12 place-items-center rounded-md bg-muted text-muted-foreground">
                   <PlugIcon aria-hidden="true" className="size-6" />
                 </span>
                 <div className="min-w-0 flex-1">
@@ -275,8 +275,8 @@ export function ConfiguracionPage() {
 
           {seccion === "whatsapp" && (
             <div className="flex flex-col gap-5">
-              <div className="flex flex-wrap items-center gap-4 border border-border bg-card p-5">
-                <span className="grid size-12 place-items-center bg-muted">
+              <div className="flex flex-wrap items-center gap-4 rounded-lg border border-border bg-card p-5">
+                <span className="grid size-12 place-items-center rounded-md bg-muted">
                   <MessageCircleIcon aria-hidden="true" className="size-6" />
                 </span>
                 <div className="min-w-0 flex-1">
@@ -457,7 +457,7 @@ function iniciales(nombre: string | undefined): string {
 
 function Panel({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <section className="border border-border bg-card">
+    <section className="rounded-lg border border-border bg-card">
       <div className="flex h-14 items-center border-b-2 border-divisor px-5">
         <h2 className="text-lg font-bold">{titulo}</h2>
       </div>

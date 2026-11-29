@@ -287,7 +287,7 @@ function ColumnaTablero({
     <section
       ref={ref}
       aria-labelledby={`col-${columna.id}`}
-      className="flex min-h-[20rem] min-w-0 flex-col border border-border bg-card xl:max-h-[calc(100vh-13rem)]"
+      className="flex min-h-[20rem] min-w-0 flex-col rounded-lg border border-border bg-card xl:max-h-[calc(100vh-13rem)]"
     >
       <div className="flex items-start gap-3 border-b border-border px-5 py-4">
         <span className={cn("mt-0.5 grid size-8 shrink-0 place-items-center", TONO_CABECERA[tono])}>
@@ -297,7 +297,7 @@ function ColumnaTablero({
           <h2 id={`col-${columna.id}`} className="flex items-center gap-2 text-base font-bold">
             {columna.titulo}
             {total !== null && (
-              <span className="inline-grid min-w-6 place-items-center bg-muted px-1.5 text-sm font-semibold tabular-nums text-foreground">
+              <span className="inline-grid min-w-6 place-items-center rounded-md bg-muted px-1.5 text-sm font-semibold tabular-nums text-foreground">
                 {total}
               </span>
             )}

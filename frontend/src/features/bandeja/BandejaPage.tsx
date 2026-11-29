@@ -232,7 +232,7 @@ export function BandejaPage() {
                   >
                     <span
                       aria-hidden="true"
-                      className="grid size-10 place-items-center bg-gris-200 text-[13px] font-bold"
+                      className="grid size-10 place-items-center rounded-md bg-gris-200 text-[13px] font-bold"
                     >
                       {iniciales(titulo, "")}
                     </span>
@@ -282,7 +282,7 @@ export function BandejaPage() {
               <header className="flex h-[72px] shrink-0 items-center gap-3 border-b-2 border-divisor bg-card px-5">
                 <span
                   aria-hidden="true"
-                  className="grid size-10 shrink-0 place-items-center bg-foreground text-[13px] font-bold text-background"
+                  className="grid size-10 shrink-0 place-items-center rounded-md bg-foreground text-[13px] font-bold text-background"
                 >
                   {iniciales(
                     detalle?.whatsapp?.destinatarioNombre ||
@@ -348,7 +348,7 @@ export function BandejaPage() {
                     {detalle.mensajeOriginal ? (
                       <BurbujaEntrante texto={detalle.mensajeOriginal} />
                     ) : (
-                      <p className="self-start max-w-[72%] border border-border bg-card px-3 py-2.5 text-sm text-muted-foreground">
+                      <p className="self-start max-w-[72%] rounded-lg border border-border bg-card px-3 py-2.5 text-sm text-muted-foreground">
                         Este trámite no tiene texto guardado (p. ej. caducó la retención o llegó sin
                         cuerpo).
                       </p>
@@ -390,7 +390,7 @@ export function BandejaPage() {
 
 function BurbujaEntrante({ texto }: { texto: string }) {
   return (
-    <div className="max-w-[72%] self-start border border-border bg-card px-3 py-2.5">
+    <div className="max-w-[72%] self-start rounded-lg border border-border bg-card px-3 py-2.5">
       <p className="whitespace-pre-wrap text-sm leading-snug">{texto}</p>
     </div>
   );

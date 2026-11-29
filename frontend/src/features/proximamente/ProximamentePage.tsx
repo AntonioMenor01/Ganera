@@ -17,7 +17,7 @@ export function ProximamentePage({ titulo, descripcion }: Props) {
         <h1 className="text-xl font-bold tracking-tight">{titulo}</h1>
         <p className="text-sm text-muted-foreground">{descripcion}</p>
       </header>
-      <p className="rounded-sm border border-border bg-card px-4 py-3 text-sm">
+      <p className="rounded-sm rounded-lg border border-border bg-card px-4 py-3 text-sm">
         Esta sección está en el diseño y llegará cuando el backend esté listo. Mientras tanto, el
         trabajo diario sigue en{" "}
         <Link to="/" className={CLASE_ENLACE}>

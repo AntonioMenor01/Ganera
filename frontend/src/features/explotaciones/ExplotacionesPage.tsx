@@ -187,7 +187,7 @@ export function ExplotacionesPage() {
         </Alert>
       )}
 
-      <div className="min-w-0 border border-border bg-card">
+      <div className="min-w-0 rounded-lg border border-border bg-card">
         <Table>
           <TableHeader>
             <TableRow>

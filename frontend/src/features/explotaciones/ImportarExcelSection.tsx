@@ -94,7 +94,7 @@ export function ImportarExcelSection({
   return (
     <section
       aria-labelledby="importar-excel-titulo"
-      className="border border-border bg-card"
+      className="rounded-lg border border-border bg-card"
     >
       <div className="flex flex-wrap items-center gap-3 border-b-2 border-divisor px-5 py-3">
         <h2 id="importar-excel-titulo" className="text-lg font-bold">

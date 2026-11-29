@@ -90,7 +90,7 @@ export function PrimerosPasosGuia() {
           className="mx-auto flex max-w-[620px] flex-col gap-6 px-5 py-12 motion-safe:animate-[subir-inicio_0.4s_ease-out_both] sm:px-8 sm:py-14"
         >
           <span
-            className={`grid size-12 place-items-center ${completado ? "bg-success text-success-foreground" : "bg-primary/10 text-primary"}`}
+            className={`grid size-12 place-items-center rounded-lg ${completado ? "bg-success text-success-foreground" : "bg-primary/10 text-primary"}`}
           >
             {completado ? <CheckIcon aria-hidden="true" className="size-6" /> : <Icono aria-hidden="true" className="size-6" />}
           </span>

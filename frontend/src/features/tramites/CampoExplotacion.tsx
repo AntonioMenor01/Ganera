@@ -116,7 +116,7 @@ export function CampoExplotacion({
           placeholder={placeholder}
           autoComplete="off"
           spellCheck={false}
-          className="h-10 w-full min-w-0 border border-input bg-card py-1 pr-9 pl-2.5 text-base tabular-nums transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
+          className="h-10 w-full min-w-0 rounded-md border border-input bg-card py-1 pr-9 pl-2.5 text-base tabular-nums transition-colors outline-none placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm"
         />
         <Combobox.Trigger
           aria-label="Abrir la lista de explotaciones"

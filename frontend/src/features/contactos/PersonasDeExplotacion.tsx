@@ -322,7 +322,7 @@ export function PersonasDeExplotacion({
           onSubmit={enviarAlta}
           noValidate
           aria-label="Añadir persona a la explotación"
-          className="flex flex-col gap-3 border border-border bg-card p-4"
+          className="flex flex-col gap-3 rounded-lg border border-border bg-card p-4"
         >
           <p className="text-sm font-semibold">Añadir persona</p>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -357,7 +357,7 @@ export function PersonasDeExplotacion({
               value={rolNuevo}
               onChange={(e) => setRolNuevo(e.target.value as RolContacto)}
               disabled={enviando}
-              className="h-9 w-full max-w-[14rem] border border-input bg-card px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+              className="h-9 w-full max-w-[14rem] rounded-md border border-input bg-card px-2.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
             >
               {ROLES.map(([valor, etiqueta]) => (
                 <option key={valor} value={valor}>
@@ -486,7 +486,7 @@ function FilaPersona({
           value={persona.rol}
           disabled={deshabilitado}
           onChange={(e) => onCambiarRol(e.target.value as RolContacto)}
-          className="h-8 border border-input bg-card px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-8 rounded-md border border-input bg-card px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-50"
         >
           {/* Un rol que el frontend no conozca se muestra tal cual para no perderlo. */}
           {!rolConocido && <option value={persona.rol}>{etiquetaRolContacto(persona.rol)}</option>}

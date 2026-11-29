@@ -88,7 +88,7 @@ export function ExplotacionDetallePage() {
         <div role="status" className="flex flex-col gap-4">
           <span className="sr-only">Cargando explotación…</span>
           <div aria-hidden="true" className="h-8 w-64 max-w-full rounded-sm bg-muted motion-safe:animate-pulse" />
-          <div aria-hidden="true" className="h-40 border border-border bg-card" />
+          <div aria-hidden="true" className="h-40 rounded-lg border border-border bg-card" />
         </div>
       )}
 
@@ -160,7 +160,7 @@ export function ExplotacionDetallePage() {
             </Button>
           </header>
 
-          <section className="border border-border bg-card" aria-labelledby="contactos-explotacion">
+          <section className="rounded-lg border border-border bg-card" aria-labelledby="contactos-explotacion">
             <h2 id="contactos-explotacion" className="border-b-2 border-divisor px-5 py-3 text-sm font-bold">
               Contactos
             </h2>
@@ -174,7 +174,7 @@ export function ExplotacionDetallePage() {
             </div>
           </section>
 
-          <section className="border border-border bg-card" aria-labelledby="animales-explotacion">
+          <section className="rounded-lg border border-border bg-card" aria-labelledby="animales-explotacion">
             <h2 id="animales-explotacion" className="border-b-2 border-divisor px-5 py-3 text-sm font-bold">
               Inventario
             </h2>
