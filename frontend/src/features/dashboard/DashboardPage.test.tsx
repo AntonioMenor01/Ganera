@@ -314,3 +314,52 @@ describe("DashboardPage: actividad reciente", () => {
     expect(await within(panel).findByText(/Aún no hay actividad reciente/)).toBeInTheDocument();
   });
 });
+
+describe("DashboardPage: mensajes de WhatsApp", () => {
+  it("muestra el último mensaje con su texto y en qué trámite se convirtió", async () => {
+    conSesion();
+    // El widget pide /tramites SIN estado (lista general) y filtra origen=WHATSAPP; luego el detalle.
+    server.use(
+      http.get(apiUrl("/tramites"), ({ request }) => {
+        const estado = new URL(request.url).searchParams.get("estado");
+        if (estado) return HttpResponse.json(paginaTramites([], 0));
+        return HttpResponse.json(
+          paginaTramites([
+            tramite({ id: 88, origen: "WHATSAPP", tipoTramite: "BAJA_MUERTE", ganaderoNombre: "Juan Prieto" }),
+          ], 1),
+        );
+      }),
+      http.get(apiUrl("/tramites/:id"), ({ params }) =>
+        HttpResponse.json({
+          ...detalle(Number(params.id)),
+          mensajeOriginal: "se ha muerto la vaca 4521",
+          whatsapp: {
+            destinatarioNombre: "Juan Prieto",
+            telefonoEnmascarado: "+34 6·· ··· 222",
+            contactoActivo: true,
+            ventanaAbiertaHasta: null,
+            firmaGestoria: "Gestoría",
+            motivoNoDisponible: null,
+            respuestas: [],
+          },
+        }),
+      ),
+    );
+    montar();
+
+    const panel = await screen.findByRole("region", { name: /Mensajes de WhatsApp/ });
+    expect(await within(panel).findByText("se ha muerto la vaca 4521")).toBeInTheDocument();
+    expect(within(panel).getByText("Juan Prieto")).toBeInTheDocument();
+    expect(within(panel).getByText(/Baja por muerte/)).toBeInTheDocument();
+    expect(within(panel).getByRole("button", { name: "Ver bandeja" })).toBeInTheDocument();
+  });
+
+  it("sin mensajes de WhatsApp, lo dice de forma honesta", async () => {
+    conSesion();
+    tramitesPorEstado({});
+    montar();
+
+    const panel = await screen.findByRole("region", { name: /Mensajes de WhatsApp/ });
+    expect(await within(panel).findByText(/Aún no has recibido mensajes por WhatsApp/)).toBeInTheDocument();
+  });
+});
