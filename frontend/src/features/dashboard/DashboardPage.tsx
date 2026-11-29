@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  ArrowUpRightIcon,
   CalendarClockIcon,
-  CheckIcon,
   ChevronRightIcon,
   CircleAlertIcon,
   CircleCheckIcon,
@@ -12,7 +12,6 @@ import {
   MessageCircleIcon,
   PlusIcon,
   TriangleAlertIcon,
-  type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -53,18 +52,11 @@ const TAMANIO_FEED = 5;
 /** Cuántos «hechos en OVZ» recientes se muestran en «Actividad reciente». */
 const TAMANIO_ACTIVIDAD = 5;
 
-/** Material «glass» compartido (sin fondo): borde claro de realce + aro fino para definirlo sobre
- * fondo claro, desenfoque y sombra de flotación. Cuadrado (radio 0, identidad de marca). */
-const GLASS =
-  "border border-white/70 ring-1 ring-[color-mix(in_srgb,#201e1d_7%,transparent)] shadow-[0_18px_44px_-22px_rgba(32,30,29,0.5)] backdrop-blur-2xl";
-
-/** Panel glass de apoyo: blanco translúcido (deja ver el tinte del fondo y lo desenfoca). */
-const PANEL = `${GLASS} bg-card/70 supports-[backdrop-filter]:bg-card/60`;
-
-/** Cabecera: el foco visual. Cristal con un degradado de marca (rojo → claro) bien visible, pero el
- * rojo va como acento en degradado, nunca como bloque sólido (que leería como alarma). */
-const HERO =
-  `${GLASS} bg-[linear-gradient(118deg,rgba(255,86,60,0.20)_0%,rgba(255,150,131,0.12)_34%,rgba(255,255,255,0.62)_72%)]`;
+/** Panel plano de la app, mismo lenguaje que Control/Informes: borde fino + blanco, cuadrado (radio
+ * 0, marca). Minimalismo (ref. dashboard limpio tipo Donezo): nada de glass, degradados ni sombras
+ * en reposo; las superficies se separan por el borde fino sobre el fondo gris, y el color aparece
+ * solo en el acento (una tarjeta y las acciones), nunca como relleno. */
+const PANEL = "border border-border bg-card";
 
 type Carga =
   | { fase: "cargando" }
@@ -143,17 +135,11 @@ export function DashboardPage() {
   const ok = carga.fase === "ok" ? carga : null;
 
   return (
-    <div className="relative mx-auto flex w-full max-w-[1500px] flex-col gap-5">
-      {/* Fondo con un tinte de marca muy sutil para que el «glass» tenga algo que desenfocar. */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute -inset-x-8 -top-10 bottom-[-2rem] -z-10 bg-[linear-gradient(135deg,rgba(255,86,60,0.16),rgba(255,150,131,0.09)_32%,transparent_56%),radial-gradient(68%_80%_at_96%_-12%,rgba(255,86,60,0.34),transparent_58%),linear-gradient(205deg,transparent_52%,rgba(112,108,108,0.17))]"
-      />
-
+    <div className="mx-auto flex w-full max-w-[1500px] flex-col gap-5">
       <header
         className={cn(
           "flex flex-col gap-4 px-5 py-5 motion-safe:animate-[subir-inicio_0.5s_ease-out_both] sm:flex-row sm:items-center sm:justify-between sm:px-7 sm:py-6",
-          HERO,
+          PANEL,
         )}
       >
         <div className="min-w-0">
@@ -225,19 +211,22 @@ function fraseEstado(ok: { porRevisar: number; faltaOvz: number } | null): strin
   return `Tienes ${trozos.join(" y ")}.`;
 }
 
-// --------------------------------------------------------------------------- Estado del día (tira)
+// ----------------------------------------------------------------- Estado del día (stat cards)
 
 interface SegmentoDef {
   estado: EstadoTramite;
   label: string;
-  icono: LucideIcon;
+  /** Pie corto y accionable bajo el número (qué hacer con ellos). */
+  pie: string;
   acento: boolean;
 }
 
+/** Ref. dashboard limpio (Donezo): una fila de tarjetas de métrica, la primera en el color de acento
+ * y el resto en blanco. Números ACCIONABLES del día (no vanidad): por revisar, falta OVZ, hechos. */
 const SEGMENTOS: readonly SegmentoDef[] = [
-  { estado: "PENDIENTE_REVISION", label: "Por revisar", icono: EyeIcon, acento: true },
-  { estado: "APROBADO", label: "Aprobado · falta OVZ", icono: CheckIcon, acento: false },
-  { estado: "HECHO_EN_OVZ", label: "Hecho en OVZ", icono: CircleCheckIcon, acento: false },
+  { estado: "PENDIENTE_REVISION", label: "Por revisar", pie: "Esperan tu revisión", acento: true },
+  { estado: "APROBADO", label: "Aprobado · falta OVZ", pie: "Mételos en OVZ.net", acento: false },
+  { estado: "HECHO_EN_OVZ", label: "Hecho en OVZ", pie: "Ya están en OVZ.net", acento: false },
 ];
 
 function EstadoDelDia({
@@ -255,43 +244,32 @@ function EstadoDelDia({
     if (estado === "APROBADO") return carga.faltaOvz;
     return carga.hechos;
   };
+  if (carga.fase === "error") {
+    return (
+      <section
+        aria-label="Estado del día"
+        className={cn("flex flex-wrap items-center justify-between gap-3 px-5 py-4", PANEL)}
+      >
+        <p className="text-sm text-muted-foreground">{mensajeDeError(carga.error, "listar-tramites")}</p>
+        <Button variant="outline" size="sm" onClick={onReintentar}>
+          Reintentar
+        </Button>
+      </section>
+    );
+  }
   return (
     <section
       aria-label="Estado del día"
-      className={cn(
-        "px-3 py-3 motion-safe:animate-[subir-inicio_0.5s_ease-out_both] [animation-delay:60ms] sm:px-4",
-        PANEL,
-      )}
+      className="grid grid-cols-1 gap-5 motion-safe:animate-[subir-inicio_0.5s_ease-out_both] [animation-delay:60ms] sm:grid-cols-3"
     >
-      {carga.fase === "error" ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 px-2 py-1">
-          <p className="text-sm text-muted-foreground">
-            {mensajeDeError(carga.error, "listar-tramites")}
-          </p>
-          <Button variant="outline" size="sm" onClick={onReintentar}>
-            Reintentar
-          </Button>
-        </div>
-      ) : (
-        <ol className="flex flex-col gap-1 sm:flex-row sm:items-stretch sm:gap-0">
-          {SEGMENTOS.map((seg, i) => (
-            <li key={seg.estado} className="flex flex-1 items-center">
-              <Segmento seg={seg} valor={valor(seg.estado)} onIr={() => onIr(seg.estado)} />
-              {i < SEGMENTOS.length - 1 && (
-                <ChevronRightIcon
-                  aria-hidden="true"
-                  className="mx-1 hidden size-5 shrink-0 text-muted-foreground/60 sm:block"
-                />
-              )}
-            </li>
-          ))}
-        </ol>
-      )}
+      {SEGMENTOS.map((seg) => (
+        <TarjetaEstado key={seg.estado} seg={seg} valor={valor(seg.estado)} onIr={() => onIr(seg.estado)} />
+      ))}
     </section>
   );
 }
 
-function Segmento({
+function TarjetaEstado({
   seg,
   valor,
   onIr,
@@ -300,26 +278,35 @@ function Segmento({
   valor: number | null;
   onIr: () => void;
 }) {
-  const { icono: Icono, acento } = seg;
+  const { acento } = seg;
   return (
     <button
       type="button"
       onClick={onIr}
-      className="group flex w-full items-center gap-3 px-3 py-2.5 text-left outline-none transition-colors hover:bg-foreground/[0.03] focus-visible:bg-foreground/[0.03] focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring"
+      className={cn(
+        "group flex flex-col gap-3 px-5 py-5 text-left outline-none transition-colors focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring",
+        acento
+          ? "border border-primary bg-primary text-primary-foreground hover:bg-primary-hover"
+          : "border border-border bg-card hover:bg-gris-100",
+      )}
     >
-      <span
-        className={cn(
-          "grid size-10 shrink-0 place-items-center",
-          acento ? "bg-primary text-primary-foreground" : "bg-foreground/[0.06] text-foreground",
-        )}
-      >
-        <Icono aria-hidden="true" className="size-5" />
-      </span>
-      <span className="flex min-w-0 flex-col">
-        <span className={cn("text-[26px] leading-none font-bold tabular-nums", acento && "text-primary")}>
-          {valor == null ? "…" : valor}
+      <span className="flex items-center justify-between gap-2">
+        <span className={cn("text-sm font-medium", acento ? "text-primary-foreground" : "text-muted-foreground")}>
+          {seg.label}
         </span>
-        <span className="mt-1 truncate text-[13px] font-medium text-muted-foreground">{seg.label}</span>
+        <ArrowUpRightIcon
+          aria-hidden="true"
+          className={cn(
+            "size-4 shrink-0 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5",
+            acento ? "text-primary-foreground/80" : "text-muted-foreground",
+          )}
+        />
+      </span>
+      <span className="text-[34px] leading-none font-bold tracking-[-0.02em] tabular-nums">
+        {valor == null ? "…" : valor}
+      </span>
+      <span className={cn("text-[13px]", acento ? "text-primary-foreground/90" : "text-muted-foreground")}>
+        {seg.pie}
       </span>
     </button>
   );
@@ -347,7 +334,7 @@ function PanelAtencion({
         PANEL,
       )}
     >
-      <div className="flex items-start gap-3 border-b border-[color-mix(in_srgb,#201e1d_8%,transparent)] px-5 py-4">
+      <div className="flex items-start gap-3 border-b border-border px-5 py-4">
         <span className="mt-0.5 grid size-8 shrink-0 place-items-center bg-primary/10 text-primary">
           <EyeIcon aria-hidden="true" className="size-[18px]" />
         </span>
@@ -385,7 +372,7 @@ function PanelAtencion({
             {[0, 1, 2].map((i) => (
               <div
                 key={i}
-                className="h-[68px] animate-pulse border-b border-[color-mix(in_srgb,#201e1d_6%,transparent)] bg-foreground/[0.03] last:border-b-0"
+                className="h-[68px] animate-pulse border-b border-border bg-foreground/[0.03] last:border-b-0"
               />
             ))}
           </div>
@@ -398,7 +385,7 @@ function PanelAtencion({
             {ok?.muestra.map((tramite) => (
               <li
                 key={tramite.id}
-                className="border-b border-[color-mix(in_srgb,#201e1d_6%,transparent)] last:border-b-0"
+                className="border-b border-border last:border-b-0"
               >
                 <FilaAtencion tramite={tramite} onRevisar={onRevisar} />
               </li>
@@ -408,7 +395,7 @@ function PanelAtencion({
       </div>
 
       {ok && ok.porRevisar > 0 && (
-        <div className="border-t border-[color-mix(in_srgb,#201e1d_8%,transparent)] px-5 py-3">
+        <div className="border-t border-border px-5 py-3">
           <button
             type="button"
             onClick={onVerTodos}
@@ -476,7 +463,7 @@ function PanelPlazos({
         PANEL,
       )}
     >
-      <div className="flex items-start gap-3 border-b border-[color-mix(in_srgb,#201e1d_8%,transparent)] px-5 py-4">
+      <div className="flex items-start gap-3 border-b border-border px-5 py-4">
         <span className="mt-0.5 grid size-8 shrink-0 place-items-center bg-warning-foreground/10 text-warning-foreground">
           <CalendarClockIcon aria-hidden="true" className="size-[18px]" />
         </span>
@@ -499,7 +486,7 @@ function PanelPlazos({
             {[0, 1].map((i) => (
               <div
                 key={i}
-                className="h-[64px] animate-pulse border-b border-[color-mix(in_srgb,#201e1d_6%,transparent)] bg-foreground/[0.03] last:border-b-0"
+                className="h-[64px] animate-pulse border-b border-border bg-foreground/[0.03] last:border-b-0"
               />
             ))}
           </div>
@@ -519,7 +506,7 @@ function PanelPlazos({
             {items.map((item) => (
               <li
                 key={item.id}
-                className="border-b border-[color-mix(in_srgb,#201e1d_6%,transparent)] last:border-b-0"
+                className="border-b border-border last:border-b-0"
               >
                 <FilaPlazo item={item} onIr={() => onIr(item)} />
               </li>
@@ -579,7 +566,7 @@ function PanelActividad({
         PANEL,
       )}
     >
-      <div className="flex items-start gap-3 border-b border-[color-mix(in_srgb,#201e1d_8%,transparent)] px-5 py-4">
+      <div className="flex items-start gap-3 border-b border-border px-5 py-4">
         <span className="mt-0.5 grid size-8 shrink-0 place-items-center bg-success/50 text-success-foreground">
           <HistoryIcon aria-hidden="true" className="size-[18px]" />
         </span>
@@ -606,7 +593,7 @@ function PanelActividad({
             {[0, 1].map((i) => (
               <div
                 key={i}
-                className="h-[64px] animate-pulse border-b border-[color-mix(in_srgb,#201e1d_6%,transparent)] bg-foreground/[0.03] last:border-b-0"
+                className="h-[64px] animate-pulse border-b border-border bg-foreground/[0.03] last:border-b-0"
               />
             ))}
           </div>
@@ -620,7 +607,7 @@ function PanelActividad({
               <li
                 key={tramite.id}
                 className={cn(
-                  "border-b border-[color-mix(in_srgb,#201e1d_6%,transparent)]",
+                  "border-b border-border",
                   // En dos columnas, el borde derecho separa las parejas; la última fila sin borde abajo.
                   "sm:[&:nth-last-child(-n+2)]:border-b-0 sm:[&:nth-child(odd)]:border-r",
                   i === (ok?.hechosMuestra.length ?? 0) - 1 && "border-b-0",
@@ -634,7 +621,7 @@ function PanelActividad({
       </div>
 
       {ok && ok.hechos > ok.hechosMuestra.length && (
-        <div className="border-t border-[color-mix(in_srgb,#201e1d_8%,transparent)] px-5 py-3">
+        <div className="border-t border-border px-5 py-3">
           <button
             type="button"
             onClick={onVerTodos}
@@ -696,7 +683,7 @@ function PanelMensajes({
         PANEL,
       )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[color-mix(in_srgb,#201e1d_8%,transparent)] px-5 py-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4">
         <div className="flex items-start gap-3">
           <span className="mt-0.5 grid size-8 shrink-0 place-items-center bg-primary/10 text-primary">
             <MessageCircleIcon aria-hidden="true" className="size-[18px]" />
@@ -773,7 +760,7 @@ function BurbujaMensaje({ mensaje, onAbrir }: { mensaje: MensajeInicio; onAbrir:
           {mensaje.quien ?? "Contacto de WhatsApp"}
         </span>
         {/* La burbuja del mensaje: fondo gris de la marca, cuadrada (radio 0). */}
-        <span className="w-fit max-w-full border border-[color-mix(in_srgb,#201e1d_6%,transparent)] bg-gris-100 px-3.5 py-2.5 text-sm text-foreground transition-colors group-hover:bg-gris-200">
+        <span className="w-fit max-w-full border border-border bg-gris-100 px-3.5 py-2.5 text-sm text-foreground transition-colors group-hover:bg-gris-200">
           {mensaje.texto ? (
             <span className="line-clamp-2">{mensaje.texto}</span>
           ) : (
