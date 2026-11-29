@@ -9,6 +9,7 @@ import {
   CompassIcon,
   EyeIcon,
   HistoryIcon,
+  MessageCircleIcon,
   PlusIcon,
   TriangleAlertIcon,
   type LucideIcon,
@@ -19,6 +20,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { aErrorApi, mensajeDeError, type ErrorApi } from "@/shared/api/errores";
 import { useAuth } from "@/shared/auth/AuthContext";
 import { etiquetaTipoTramite, iconoTipoTramite, type EstadoTramite } from "@/features/tramites/etiquetas";
+import { BadgeEstadoTramite } from "@/features/tramites/BadgesTramite";
 import { textoHechoEnOvz } from "@/features/tramites/hechoEnOvz";
 import { IconoTramite } from "@/features/tramites/IconoTramite";
 import { TramiteReviewDialog } from "@/features/tramites/TramiteReviewDialog";
@@ -27,6 +29,7 @@ import { listarTramites } from "@/features/tramites/api";
 import type { Tramite } from "@/features/tramites/types";
 import { useNovedades } from "@/features/novedades/useNovedades";
 import type { ItemNovedad } from "@/features/novedades/novedades";
+import { useMensajesWhatsapp, type MensajeInicio } from "./useMensajesWhatsapp";
 import { abrirPrimerosPasos } from "@/features/onboarding/primerosPasos";
 import { usePrimerosPasos } from "@/features/onboarding/PrimerosPasosContexto";
 import { fechaLargaMadrid, nombrePila, saludo } from "./saludo";
@@ -80,6 +83,7 @@ export function DashboardPage() {
   const navigate = useNavigate();
   const onboarding = usePrimerosPasos();
   const novedades = useNovedades();
+  const mensajes = useMensajesWhatsapp();
   const [carga, setCarga] = useState<Carga>({ fase: "cargando" });
   const [version, setVersion] = useState(0);
   const [altaAbierta, setAltaAbierta] = useState(false);
@@ -89,7 +93,8 @@ export function DashboardPage() {
     setCarga({ fase: "cargando" });
     setVersion((v) => v + 1);
     novedades.recargar();
-  }, [novedades]);
+    mensajes.recargar();
+  }, [novedades, mensajes]);
 
   useEffect(() => {
     let cancelado = false;
@@ -186,6 +191,8 @@ export function DashboardPage() {
         <PanelAtencion carga={carga} onRevisar={setTramiteSeleccionado} onReintentar={recargar} onVerTodos={() => verEnControl("PENDIENTE_REVISION")} />
         <PanelPlazos novedades={novedades} onIr={irANovedad} />
       </div>
+
+      <PanelMensajes mensajes={mensajes} onAbrir={setTramiteSeleccionado} onVerBandeja={() => navigate("/bandeja")} />
 
       <PanelActividad carga={carga} onAbrir={setTramiteSeleccionado} onVerTodos={() => verEnControl("HECHO_EN_OVZ")} />
 
@@ -662,6 +669,126 @@ function FilaActividad({ tramite, onAbrir }: { tramite: Tramite; onAbrir: (id: n
         <span className="min-w-0 truncate text-sm text-muted-foreground">{textoHechoEnOvz(tramite)}</span>
       </span>
       <ChevronRightIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+    </button>
+  );
+}
+
+// --------------------------------------------------------------------- Mensajes de WhatsApp
+
+/** Widget grande: los últimos mensajes de WhatsApp de los ganaderos, con el texto real y en qué
+ * trámite se convirtieron. Es LA magia del producto en la portada. Previa del Inicio; la
+ * conversación completa está en Bandeja (enlace). Cada mensaje abre la revisión de su trámite. */
+function PanelMensajes({
+  mensajes,
+  onAbrir,
+  onVerBandeja,
+}: {
+  mensajes: ReturnType<typeof useMensajesWhatsapp>;
+  onAbrir: (id: number) => void;
+  onVerBandeja: () => void;
+}) {
+  const { items, hayAlguno, cargando, error } = mensajes;
+  return (
+    <section
+      aria-labelledby="inicio-mensajes"
+      className={cn(
+        "flex flex-col motion-safe:animate-[subir-inicio_0.5s_ease-out_both] [animation-delay:200ms]",
+        PANEL,
+      )}
+    >
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[color-mix(in_srgb,#201e1d_8%,transparent)] px-5 py-4">
+        <div className="flex items-start gap-3">
+          <span className="mt-0.5 grid size-8 shrink-0 place-items-center bg-primary/10 text-primary">
+            <MessageCircleIcon aria-hidden="true" className="size-[18px]" />
+          </span>
+          <div className="min-w-0">
+            <h2 id="inicio-mensajes" className="text-base font-bold">
+              Mensajes de WhatsApp
+            </h2>
+            <p className="mt-0.5 text-[13px] text-muted-foreground">
+              Lo que te escriben tus ganaderos, ya convertido en trámite.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          onClick={onVerBandeja}
+          className="text-[13px] font-medium text-enlace outline-none hover:underline focus-visible:underline focus-visible:ring-3 focus-visible:ring-ring"
+        >
+          Ver bandeja
+        </button>
+      </div>
+
+      <div className="min-h-0 flex-1">
+        {error ? (
+          <p className="px-5 py-10 text-center text-sm text-muted-foreground">
+            No se han podido cargar los mensajes.
+          </p>
+        ) : cargando ? (
+          <div className="flex flex-col gap-4 px-5 py-5" aria-hidden="true">
+            {[0, 1].map((i) => (
+              <div key={i} className="h-16 animate-pulse bg-foreground/[0.03]" />
+            ))}
+          </div>
+        ) : !hayAlguno ? (
+          <div className="flex flex-col items-center gap-2 px-5 py-12 text-center">
+            <span className="grid size-11 place-items-center bg-primary/10 text-primary">
+              <MessageCircleIcon aria-hidden="true" className="size-6" />
+            </span>
+            <p className="max-w-md text-sm text-muted-foreground">
+              Aún no has recibido mensajes por WhatsApp. Cuando un ganadero escriba, su mensaje
+              aparecerá aquí ya convertido en trámite.
+            </p>
+          </div>
+        ) : (
+          <ul className="flex flex-col gap-4 px-5 py-5">
+            {items.map((m) => (
+              <li key={m.tramiteId}>
+                <BurbujaMensaje mensaje={m} onAbrir={() => onAbrir(m.tramiteId)} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}
+
+/** Un mensaje entrante estilo chat: quién escribió, la burbuja con su texto, y en qué trámite se
+ * convirtió (tipo + estado). Todo el bloque abre la revisión del trámite. */
+function BurbujaMensaje({ mensaje, onAbrir }: { mensaje: MensajeInicio; onAbrir: () => void }) {
+  const icono = iconoTipoTramite(mensaje.tipoTramite);
+  return (
+    <button
+      type="button"
+      aria-label={`Revisar trámite #${mensaje.tramiteId}`}
+      onClick={onAbrir}
+      className="group flex w-full items-start gap-3 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring"
+    >
+      <span className="grid size-9 shrink-0 place-items-center bg-primary/10 text-primary">
+        <MessageCircleIcon aria-hidden="true" className="size-[18px]" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+        <span className="text-[13px] font-medium text-muted-foreground">
+          {mensaje.quien ?? "Contacto de WhatsApp"}
+        </span>
+        {/* La burbuja del mensaje: fondo gris de la marca, cuadrada (radio 0). */}
+        <span className="w-fit max-w-full border border-[color-mix(in_srgb,#201e1d_6%,transparent)] bg-gris-100 px-3.5 py-2.5 text-sm text-foreground transition-colors group-hover:bg-gris-200">
+          {mensaje.texto ? (
+            <span className="line-clamp-2">{mensaje.texto}</span>
+          ) : (
+            <span className="text-muted-foreground italic">Mensaje sin texto (foto o audio).</span>
+          )}
+        </span>
+        <span className="flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
+          <ChevronRightIcon aria-hidden="true" className="size-3.5 shrink-0" />
+          <span className="inline-flex items-center gap-1.5">
+            {icono && <IconoTramite nombre={icono} className="size-4 shrink-0" />}
+            {mensaje.tipoTramite ? etiquetaTipoTramite(mensaje.tipoTramite) : "Por determinar"}
+          </span>
+          <BadgeEstadoTramite estado={mensaje.estado} motivoRechazo={mensaje.motivoRechazo} />
+        </span>
+      </span>
     </button>
   );
 }
