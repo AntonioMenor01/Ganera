@@ -124,7 +124,7 @@ export function AppLayout() {
     <div className="flex min-h-screen flex-col bg-background text-foreground lg:pl-60">
       <header className="border-b-2 border-divisor bg-sidebar px-4 pt-3 pb-1 text-sidebar-foreground md:px-6 md:py-4 lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-60 lg:flex-col lg:border-r-2 lg:border-b-0 lg:p-0">
         <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 md:flex md:gap-6 lg:min-h-0 lg:flex-1 lg:flex-col lg:items-stretch lg:gap-0">
-          <div className="col-start-1 row-start-1 md:shrink-0 lg:h-16 lg:border-b-2 lg:border-divisor lg:px-5">
+          <div className="col-start-1 row-start-1 flex items-center justify-between gap-2 md:shrink-0 lg:h-16 lg:border-b-2 lg:border-divisor lg:px-5">
             {/* La marca lleva al inicio (el panel de resumen). Enlace con nombre accesible propio
                 («Ir al inicio»): «GANERA» como texto de enlace se leería raro. Vive fuera del <nav>
                 principal, así que no cuenta como un enlace más de la tira de navegación. */}
@@ -136,6 +136,9 @@ export function AppLayout() {
               <LogoGanera decorativo className="size-5 text-marca lg:size-[22px]" />
               <span className="font-bold tracking-wide text-foreground lg:text-base">GANERA</span>
             </Link>
+            {/* Campana de novedades (plazos y cola atascada): arriba del todo, junto a la marca, para
+                que se vea siempre. El panel se abre en un portal fijo, superpuesto, sin recortes. */}
+            <CampanaNovedades />
           </div>
           {/* Buscador global: en móvil, fila propia a todo el ancho bajo la nav; de md a lg, un
               campo en la barra; desde lg, en la columna de la barra lateral, bajo la marca. El
@@ -214,10 +217,6 @@ export function AppLayout() {
             })}
           </nav>
           <div className="col-start-2 row-start-1 flex min-w-0 items-center justify-end gap-1.5 md:ml-auto lg:mt-auto lg:ml-0 lg:flex-col lg:items-stretch lg:gap-2 lg:border-t-2 lg:border-divisor lg:p-3">
-            {/* Campana de novedades (plazos y cola atascada): siempre visible, desde cualquier pantalla. */}
-            <div className="order-first lg:order-none lg:self-start">
-              <CampanaNovedades />
-            </div>
             {/* Tarjeta de usuario del mock v2: iniciales + nombre + email + estado de suscripción. */}
             <div className="flex min-w-0 items-center gap-3 lg:flex-col lg:items-stretch lg:gap-2.5 lg:rounded-lg lg:border lg:border-border lg:bg-card lg:p-2.5">
               {usuario && (
