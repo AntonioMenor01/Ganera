@@ -294,3 +294,17 @@ body {
     display: none;
   }
 }
+
+/* Entrada sutil del Inicio (dashboard glass). Solo se aplica con `motion-safe:`; con
+   prefers-reduced-motion los paneles salen ya en su sitio (no se gatea la visibilidad en una
+   transición, así nunca quedan en blanco en un render sin animación). */
+@keyframes subir-inicio {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

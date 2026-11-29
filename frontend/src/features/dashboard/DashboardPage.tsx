@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
+  CalendarClockIcon,
   CheckIcon,
+  ChevronRightIcon,
   CircleAlertIcon,
+  CircleCheckIcon,
   CompassIcon,
   EyeIcon,
   PlusIcon,
-  XIcon,
+  TriangleAlertIcon,
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -14,109 +17,90 @@ import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { aErrorApi, mensajeDeError, type ErrorApi } from "@/shared/api/errores";
 import { useAuth } from "@/shared/auth/AuthContext";
-import { type EstadoTramite } from "@/features/tramites/etiquetas";
-import { TarjetaTramite } from "@/features/tramites/TarjetaTramite";
+import { etiquetaTipoTramite, iconoTipoTramite, type EstadoTramite } from "@/features/tramites/etiquetas";
+import { IconoTramite } from "@/features/tramites/IconoTramite";
 import { TramiteReviewDialog } from "@/features/tramites/TramiteReviewDialog";
 import { AltaTramiteDialog } from "@/features/tramites/AltaTramiteDialog";
 import { listarTramites } from "@/features/tramites/api";
 import type { Tramite } from "@/features/tramites/types";
+import { useNovedades } from "@/features/novedades/useNovedades";
+import type { ItemNovedad } from "@/features/novedades/novedades";
 import { abrirPrimerosPasos } from "@/features/onboarding/primerosPasos";
 import { usePrimerosPasos } from "@/features/onboarding/PrimerosPasosContexto";
 import { fechaLargaMadrid, nombrePila, saludo } from "./saludo";
 
-/** Cuántos trámites se previsualizan por columna del tablero (el contador real sale del totalElements). */
-const TAMANIO_COLUMNA = 8;
-
-type Tono = "warning" | "danger";
-
-interface ColumnaDef {
-  estado: EstadoTramite;
-  titulo: string;
-  descripcion: string;
-  vacio: string;
-  icono: LucideIcon;
-  tono: Tono;
-}
-
 /**
- * Inicio = tablero del día (lo que hay que gestionar), no un panel de métricas. La auditoría de OVZ
- * (docs: «Auditoría OVZ») señala que su mayor carencia es no tener una bandeja de tareas pendientes:
- * el usuario tiene que acordarse de los trámites de dos pasos (p. ej. aprobar → meter en OVZ) sin
- * ninguna ayuda. Ganera lo resuelve poniendo en la primera pantalla, en un tablero grande, lo único
- * que de verdad importa al gestor: los trámites por revisar, los aprobados que aún faltan por pasar a
- * OVZ, y los rechazados/descartados. Cada trámite se revisa aquí mismo (sin cambiar de pantalla). No
- * se muestran métricas de vanidad (ganaderos, total gestionado): no ayudan al trabajo del día.
+ * Inicio = panel de mando del día, en estilo «glass», DISTINTO de Control. Control es el tablero de
+ * columnas donde trabajas los trámites; el Inicio es la foto de un vistazo al entrar: el saludo, en
+ * qué punto está el flujo del día, lo que necesita tu atención ahora, y los plazos/avisos. No es otro
+ * tablero de tarjetas ni un muro de métricas de vanidad (ganaderos, total gestionado no ayudan al
+ * trabajo del día); solo números accionables (por revisar, falta OVZ, hechos) y lo urgente.
+ *
+ * Estructura (referencias UI/UX de dashboards de operaciones, llevadas a la gestoría ganadera):
+ *  1. Cabecera glass: saludo + fecha + frase de estado real + acciones.
+ *  2. «Estado del día»: el flujo Por revisar → Aprobado·falta OVZ → Hecho en OVZ, como una tira única.
+ *  3. Fila principal: «Lo que necesita tu atención» (feed de pendientes, se revisa aquí) + «Plazos y avisos».
  */
-const COLUMNAS: readonly ColumnaDef[] = [
-  {
-    estado: "PENDIENTE_REVISION",
-    titulo: "Por revisar",
-    descripcion: "Esperan tu revisión y aprobación.",
-    vacio: "No hay trámites por revisar. Llegarán aquí en cuanto entren por WhatsApp.",
-    icono: EyeIcon,
-    tono: "warning",
-  },
-  {
-    estado: "APROBADO",
-    titulo: "Aprobado · falta OVZ",
-    descripcion: "Aprobados en Ganera; falta meterlos en OVZ.net.",
-    vacio: "Nada pendiente de pasar a OVZ.",
-    icono: CheckIcon,
-    tono: "warning",
-  },
-  {
-    estado: "RECHAZADO",
-    titulo: "Rechazados y descartados",
-    descripcion: "Rechazados o descartados como mensaje sin trámite.",
-    vacio: "Sin trámites rechazados ni descartados.",
-    icono: XIcon,
-    tono: "danger",
-  },
-];
 
-type CargaColumna =
-  | { estado: "cargando" }
-  | { estado: "error"; error: ErrorApi }
-  | { estado: "ok"; total: number; muestra: Tramite[] };
+/** Cuántos pendientes se previsualizan en el feed de atención (el contador real sale de totalElements). */
+const TAMANIO_FEED = 5;
 
-type MapaCarga = Record<string, CargaColumna>;
+/** Material «glass» compartido (sin fondo): borde claro de realce + aro fino para definirlo sobre
+ * fondo claro, desenfoque y sombra de flotación. Cuadrado (radio 0, identidad de marca). */
+const GLASS =
+  "border border-white/70 ring-1 ring-[color-mix(in_srgb,#201e1d_7%,transparent)] shadow-[0_18px_44px_-22px_rgba(32,30,29,0.5)] backdrop-blur-2xl";
 
-function inicial(): MapaCarga {
-  const mapa: MapaCarga = {};
-  for (const c of COLUMNAS) mapa[c.estado] = { estado: "cargando" };
-  return mapa;
-}
+/** Panel glass de apoyo: blanco translúcido (deja ver el tinte del fondo y lo desenfoca). */
+const PANEL = `${GLASS} bg-card/70 supports-[backdrop-filter]:bg-card/60`;
+
+/** Cabecera: el foco visual. Cristal con un degradado de marca (rojo → claro) bien visible, pero el
+ * rojo va como acento en degradado, nunca como bloque sólido (que leería como alarma). */
+const HERO =
+  `${GLASS} bg-[linear-gradient(118deg,rgba(255,86,60,0.20)_0%,rgba(255,150,131,0.12)_34%,rgba(255,255,255,0.62)_72%)]`;
+
+type Carga =
+  | { fase: "cargando" }
+  | { fase: "error"; error: ErrorApi }
+  | { fase: "ok"; porRevisar: number; muestra: Tramite[]; faltaOvz: number; hechos: number };
 
 export function DashboardPage() {
   const { usuario } = useAuth();
   const navigate = useNavigate();
   const onboarding = usePrimerosPasos();
-  const [datos, setDatos] = useState<MapaCarga>(inicial);
+  const novedades = useNovedades();
+  const [carga, setCarga] = useState<Carga>({ fase: "cargando" });
   const [version, setVersion] = useState(0);
   const [altaAbierta, setAltaAbierta] = useState(false);
   const [tramiteSeleccionado, setTramiteSeleccionado] = useState<number | null>(null);
 
   const recargar = useCallback(() => {
-    setDatos(inicial());
+    setCarga({ fase: "cargando" });
     setVersion((v) => v + 1);
-  }, []);
+    novedades.recargar();
+  }, [novedades]);
 
   useEffect(() => {
     let cancelado = false;
-    for (const { estado } of COLUMNAS) {
-      listarTramites(0, TAMANIO_COLUMNA, estado)
-        .then((pagina) => {
-          if (cancelado) return;
-          setDatos((prev) => ({
-            ...prev,
-            [estado]: { estado: "ok", total: pagina.totalElements, muestra: pagina.content },
-          }));
-        })
-        .catch((err: unknown) => {
-          if (cancelado) return;
-          setDatos((prev) => ({ ...prev, [estado]: { estado: "error", error: aErrorApi(err) } }));
+    setCarga({ fase: "cargando" });
+    Promise.all([
+      listarTramites(0, TAMANIO_FEED, "PENDIENTE_REVISION"),
+      listarTramites(0, 1, "APROBADO"),
+      listarTramites(0, 1, "HECHO_EN_OVZ"),
+    ])
+      .then(([pendientes, aprobado, hecho]) => {
+        if (cancelado) return;
+        setCarga({
+          fase: "ok",
+          porRevisar: pendientes.totalElements,
+          muestra: pendientes.content,
+          faltaOvz: aprobado.totalElements,
+          hechos: hecho.totalElements,
         });
-    }
+      })
+      .catch((err: unknown) => {
+        if (cancelado) return;
+        setCarga({ fase: "error", error: aErrorApi(err) });
+      });
     return () => {
       cancelado = true;
     };
@@ -125,21 +109,41 @@ export function DashboardPage() {
   const nombre = nombrePila(usuario?.nombre);
   const fecha = fechaLargaMadrid();
 
-  // Abre Control ya filtrado por ese estado (misma pantalla que gestiona todos los trámites).
   const verEnControl = useCallback(
     (filtroEstado: EstadoTramite) => navigate("/tramites", { state: { filtroEstado } }),
     [navigate],
   );
 
+  const irANovedad = useCallback(
+    (item: ItemNovedad) => {
+      if (item.tramiteId != null) setTramiteSeleccionado(item.tramiteId);
+      else navigate(item.to);
+    },
+    [navigate],
+  );
+
+  const ok = carga.fase === "ok" ? carga : null;
+
   return (
-    <div className="mx-auto flex min-h-[calc(100vh-10rem)] w-full max-w-[1500px] flex-col gap-5">
-      <header className="flex flex-col gap-4 border-b-2 border-divisor pb-5 sm:flex-row sm:items-end sm:justify-between">
+    <div className="relative mx-auto flex w-full max-w-[1500px] flex-col gap-5">
+      {/* Fondo con un tinte de marca muy sutil para que el «glass» tenga algo que desenfocar. */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -inset-x-8 -top-10 bottom-[-2rem] -z-10 bg-[linear-gradient(135deg,rgba(255,86,60,0.16),rgba(255,150,131,0.09)_32%,transparent_56%),radial-gradient(68%_80%_at_96%_-12%,rgba(255,86,60,0.34),transparent_58%),linear-gradient(205deg,transparent_52%,rgba(112,108,108,0.17))]"
+      />
+
+      <header
+        className={cn(
+          "flex flex-col gap-4 px-5 py-5 motion-safe:animate-[subir-inicio_0.5s_ease-out_both] sm:flex-row sm:items-center sm:justify-between sm:px-7 sm:py-6",
+          HERO,
+        )}
+      >
         <div className="min-w-0">
-          {fecha && <p className="mb-1.5 text-[13px] font-medium text-muted-foreground">{fecha}</p>}
-          <h1 className="text-[28px] leading-tight font-bold tracking-[-0.02em]">
+          {fecha && <p className="mb-1 text-[13px] font-medium text-muted-foreground">{fecha}</p>}
+          <h1 className="text-[30px] leading-[1.1] font-bold tracking-[-0.02em] text-balance">
             {nombre ? `${saludo()}, ${nombre}` : saludo()}
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">Esto es lo que tienes que gestionar hoy.</p>
+          <p className="mt-1.5 text-sm text-muted-foreground">{fraseEstado(ok)}</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <Button
@@ -163,21 +167,12 @@ export function DashboardPage() {
         </div>
       </header>
 
-      <section
-        aria-label="Trámites por gestionar"
-        className="grid flex-1 grid-cols-1 gap-5 lg:grid-cols-3"
-      >
-        {COLUMNAS.map((columna) => (
-          <ColumnaTablero
-            key={columna.estado}
-            columna={columna}
-            carga={datos[columna.estado]}
-            onRevisar={setTramiteSeleccionado}
-            onReintentar={recargar}
-            onVerTodos={() => verEnControl(columna.estado)}
-          />
-        ))}
-      </section>
+      <EstadoDelDia carga={carga} onReintentar={recargar} onIr={verEnControl} />
+
+      <div className="grid flex-1 grid-cols-1 gap-5 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+        <PanelAtencion carga={carga} onRevisar={setTramiteSeleccionado} onReintentar={recargar} onVerTodos={() => verEnControl("PENDIENTE_REVISION")} />
+        <PanelPlazos novedades={novedades} onIr={irANovedad} />
+      </div>
 
       <TramiteReviewDialog
         tramiteId={tramiteSeleccionado}
@@ -197,52 +192,160 @@ export function DashboardPage() {
   );
 }
 
-function ColumnaTablero({
-  columna,
+/** Frase de estado del día, a partir de los conteos reales. Específica, nunca de relleno. */
+function fraseEstado(ok: { porRevisar: number; faltaOvz: number } | null): string {
+  if (!ok) return "Esto es lo que tienes entre manos hoy.";
+  const { porRevisar, faltaOvz } = ok;
+  if (porRevisar === 0 && faltaOvz === 0) return "Todo al día: no tienes trámites pendientes ahora mismo.";
+  const trozos: string[] = [];
+  if (porRevisar > 0) trozos.push(`${porRevisar} por revisar`);
+  if (faltaOvz > 0) trozos.push(`${faltaOvz} por meter en OVZ`);
+  return `Tienes ${trozos.join(" y ")}.`;
+}
+
+// --------------------------------------------------------------------------- Estado del día (tira)
+
+interface SegmentoDef {
+  estado: EstadoTramite;
+  label: string;
+  icono: LucideIcon;
+  acento: boolean;
+}
+
+const SEGMENTOS: readonly SegmentoDef[] = [
+  { estado: "PENDIENTE_REVISION", label: "Por revisar", icono: EyeIcon, acento: true },
+  { estado: "APROBADO", label: "Aprobado · falta OVZ", icono: CheckIcon, acento: false },
+  { estado: "HECHO_EN_OVZ", label: "Hecho en OVZ", icono: CircleCheckIcon, acento: false },
+];
+
+function EstadoDelDia({
+  carga,
+  onReintentar,
+  onIr,
+}: {
+  carga: Carga;
+  onReintentar: () => void;
+  onIr: (estado: EstadoTramite) => void;
+}) {
+  const valor = (estado: EstadoTramite): number | null => {
+    if (carga.fase !== "ok") return null;
+    if (estado === "PENDIENTE_REVISION") return carga.porRevisar;
+    if (estado === "APROBADO") return carga.faltaOvz;
+    return carga.hechos;
+  };
+  return (
+    <section
+      aria-label="Estado del día"
+      className={cn(
+        "px-3 py-3 motion-safe:animate-[subir-inicio_0.5s_ease-out_both] [animation-delay:60ms] sm:px-4",
+        PANEL,
+      )}
+    >
+      {carga.fase === "error" ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 px-2 py-1">
+          <p className="text-sm text-muted-foreground">
+            {mensajeDeError(carga.error, "listar-tramites")}
+          </p>
+          <Button variant="outline" size="sm" onClick={onReintentar}>
+            Reintentar
+          </Button>
+        </div>
+      ) : (
+        <ol className="flex flex-col gap-1 sm:flex-row sm:items-stretch sm:gap-0">
+          {SEGMENTOS.map((seg, i) => (
+            <li key={seg.estado} className="flex flex-1 items-center">
+              <Segmento seg={seg} valor={valor(seg.estado)} onIr={() => onIr(seg.estado)} />
+              {i < SEGMENTOS.length - 1 && (
+                <ChevronRightIcon
+                  aria-hidden="true"
+                  className="mx-1 hidden size-5 shrink-0 text-muted-foreground/60 sm:block"
+                />
+              )}
+            </li>
+          ))}
+        </ol>
+      )}
+    </section>
+  );
+}
+
+function Segmento({
+  seg,
+  valor,
+  onIr,
+}: {
+  seg: SegmentoDef;
+  valor: number | null;
+  onIr: () => void;
+}) {
+  const { icono: Icono, acento } = seg;
+  return (
+    <button
+      type="button"
+      onClick={onIr}
+      className="group flex w-full items-center gap-3 px-3 py-2.5 text-left outline-none transition-colors hover:bg-foreground/[0.03] focus-visible:bg-foreground/[0.03] focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring"
+    >
+      <span
+        className={cn(
+          "grid size-10 shrink-0 place-items-center",
+          acento ? "bg-primary text-primary-foreground" : "bg-foreground/[0.06] text-foreground",
+        )}
+      >
+        <Icono aria-hidden="true" className="size-5" />
+      </span>
+      <span className="flex min-w-0 flex-col">
+        <span className={cn("text-[26px] leading-none font-bold tabular-nums", acento && "text-primary")}>
+          {valor == null ? "…" : valor}
+        </span>
+        <span className="mt-1 truncate text-[13px] font-medium text-muted-foreground">{seg.label}</span>
+      </span>
+    </button>
+  );
+}
+
+// --------------------------------------------------------------------- Lo que necesita tu atención
+
+function PanelAtencion({
   carga,
   onRevisar,
   onReintentar,
   onVerTodos,
 }: {
-  columna: ColumnaDef;
-  carga: CargaColumna;
+  carga: Carga;
   onRevisar: (id: number) => void;
   onReintentar: () => void;
   onVerTodos: () => void;
 }) {
-  const { icono: Icono, tono } = columna;
-  const total = carga.estado === "ok" ? carga.total : null;
+  const ok = carga.fase === "ok" ? carga : null;
   return (
     <section
-      aria-labelledby={`col-${columna.estado}`}
-      className="flex min-h-[20rem] min-w-0 flex-col border border-border bg-card"
+      aria-labelledby="inicio-atencion"
+      className={cn(
+        "flex min-h-[18rem] flex-col motion-safe:animate-[subir-inicio_0.5s_ease-out_both] [animation-delay:120ms]",
+        PANEL,
+      )}
     >
-      <div className="flex items-start gap-3 border-b border-border px-5 py-4">
-        <span
-          className={cn(
-            "mt-0.5 grid size-8 shrink-0 place-items-center",
-            tono === "danger"
-              ? "bg-danger/10 text-danger"
-              : "bg-warning-foreground/10 text-warning-foreground",
-          )}
-        >
-          <Icono aria-hidden="true" className="size-[18px]" />
+      <div className="flex items-start gap-3 border-b border-[color-mix(in_srgb,#201e1d_8%,transparent)] px-5 py-4">
+        <span className="mt-0.5 grid size-8 shrink-0 place-items-center bg-primary/10 text-primary">
+          <EyeIcon aria-hidden="true" className="size-[18px]" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 id={`col-${columna.estado}`} className="flex items-center gap-2 text-base font-bold">
-            {columna.titulo}
-            {total !== null && (
-              <span className="inline-grid min-w-6 place-items-center bg-muted px-1.5 text-sm font-semibold tabular-nums text-foreground">
-                {total}
+          <h2 id="inicio-atencion" className="flex items-center gap-2 text-base font-bold">
+            Lo que necesita tu atención
+            {ok && (
+              <span className="inline-grid min-w-6 place-items-center bg-muted px-1.5 text-sm font-semibold tabular-nums">
+                {ok.porRevisar}
               </span>
             )}
           </h2>
-          <p className="mt-0.5 text-[13px] text-muted-foreground">{columna.descripcion}</p>
+          <p className="mt-0.5 text-[13px] text-muted-foreground">
+            Trámites por revisar. Pulsa uno para revisarlo aquí mismo.
+          </p>
         </div>
       </div>
 
-      <div className="min-h-0 flex-1 overflow-y-auto">
-        {carga.estado === "error" ? (
+      <div className="min-h-0 flex-1">
+        {carga.fase === "error" ? (
           <div className="p-5">
             <Alert variant="destructive">
               <CircleAlertIcon />
@@ -255,38 +358,178 @@ function ColumnaTablero({
               </AlertDescription>
             </Alert>
           </div>
-        ) : carga.estado === "cargando" ? (
+        ) : carga.fase === "cargando" ? (
           <div className="flex flex-col" aria-hidden="true">
             {[0, 1, 2].map((i) => (
-              <div key={i} className="h-[72px] animate-pulse border-b border-border bg-muted/40 last:border-b-0" />
+              <div
+                key={i}
+                className="h-[68px] animate-pulse border-b border-[color-mix(in_srgb,#201e1d_6%,transparent)] bg-foreground/[0.03] last:border-b-0"
+              />
             ))}
           </div>
-        ) : carga.muestra.length === 0 ? (
-          <p className="px-5 py-8 text-center text-sm text-muted-foreground">{columna.vacio}</p>
+        ) : ok && ok.muestra.length === 0 ? (
+          <p className="px-5 py-10 text-center text-sm text-muted-foreground">
+            No hay nada por revisar ahora mismo. Cuando lleguen trámites por WhatsApp aparecerán aquí.
+          </p>
         ) : (
           <ul className="flex flex-col">
-            {carga.muestra.map((tramite) => (
-              <li key={tramite.id} className="border-b border-border last:border-b-0">
-                <TarjetaTramite tramite={tramite} onRevisar={onRevisar} />
+            {ok?.muestra.map((tramite) => (
+              <li
+                key={tramite.id}
+                className="border-b border-[color-mix(in_srgb,#201e1d_6%,transparent)] last:border-b-0"
+              >
+                <FilaAtencion tramite={tramite} onRevisar={onRevisar} />
               </li>
             ))}
           </ul>
         )}
       </div>
 
-      {total !== null && total > 0 && (
-        <div className="border-t border-border px-5 py-3">
+      {ok && ok.porRevisar > 0 && (
+        <div className="border-t border-[color-mix(in_srgb,#201e1d_8%,transparent)] px-5 py-3">
           <button
             type="button"
             onClick={onVerTodos}
             className="text-[13px] font-medium text-enlace outline-none hover:underline focus-visible:underline focus-visible:ring-3 focus-visible:ring-ring"
           >
-            {carga.estado === "ok" && total > carga.muestra.length
-              ? `Ver los ${total} en Control`
+            {ok.porRevisar > ok.muestra.length
+              ? `Ver los ${ok.porRevisar} en Control`
               : "Ver en Control"}
           </button>
         </div>
       )}
     </section>
+  );
+}
+
+/** Fila del feed de atención: tipo con icono, ganadero (de quién es) y explotación. Abre la revisión. */
+function FilaAtencion({ tramite, onRevisar }: { tramite: Tramite; onRevisar: (id: number) => void }) {
+  const icono = iconoTipoTramite(tramite.tipoTramite);
+  const ganadero = tramite.ganaderoNombre?.trim() || undefined;
+  const rega = tramite.explotacionCodigoRega?.trim() || undefined;
+  return (
+    <button
+      type="button"
+      aria-label={`Revisar trámite #${tramite.id}`}
+      onClick={() => onRevisar(tramite.id)}
+      className="flex w-full items-center gap-3 px-5 py-3.5 text-left outline-none transition-colors hover:bg-foreground/[0.03] focus-visible:bg-foreground/[0.03] focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring"
+    >
+      <span className="grid size-9 shrink-0 place-items-center bg-foreground/[0.05] text-muted-foreground">
+        {icono ? <IconoTramite nombre={icono} className="size-[18px]" /> : <EyeIcon className="size-[18px]" aria-hidden="true" />}
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate font-medium">
+          {tramite.tipoTramite ? etiquetaTipoTramite(tramite.tipoTramite) : "Sin determinar"}
+        </span>
+        <span className="min-w-0 truncate text-sm text-muted-foreground">
+          {ganadero ?? "Sin ganadero asignado"}
+          {rega && (
+            <>
+              {" · "}
+              <span className="tabular-nums">{rega}</span>
+            </>
+          )}
+        </span>
+      </span>
+      <ChevronRightIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+    </button>
+  );
+}
+
+// ------------------------------------------------------------------------------ Plazos y avisos
+
+function PanelPlazos({
+  novedades,
+  onIr,
+}: {
+  novedades: ReturnType<typeof useNovedades>;
+  onIr: (item: ItemNovedad) => void;
+}) {
+  const { items, cargando, error } = novedades;
+  return (
+    <section
+      aria-labelledby="inicio-plazos"
+      className={cn(
+        "flex min-h-[18rem] flex-col motion-safe:animate-[subir-inicio_0.5s_ease-out_both] [animation-delay:180ms]",
+        PANEL,
+      )}
+    >
+      <div className="flex items-start gap-3 border-b border-[color-mix(in_srgb,#201e1d_8%,transparent)] px-5 py-4">
+        <span className="mt-0.5 grid size-8 shrink-0 place-items-center bg-warning-foreground/10 text-warning-foreground">
+          <CalendarClockIcon aria-hidden="true" className="size-[18px]" />
+        </span>
+        <div className="min-w-0 flex-1">
+          <h2 id="inicio-plazos" className="flex items-center gap-2 text-base font-bold">
+            Plazos y avisos
+            {!cargando && !error && items.length > 0 && (
+              <span className="inline-grid min-w-6 place-items-center bg-muted px-1.5 text-sm font-semibold tabular-nums">
+                {items.length}
+              </span>
+            )}
+          </h2>
+          <p className="mt-0.5 text-[13px] text-muted-foreground">Plazos legales que vencen y trámites atascados.</p>
+        </div>
+      </div>
+
+      <div className="min-h-0 flex-1">
+        {cargando ? (
+          <div className="flex flex-col" aria-hidden="true">
+            {[0, 1].map((i) => (
+              <div
+                key={i}
+                className="h-[64px] animate-pulse border-b border-[color-mix(in_srgb,#201e1d_6%,transparent)] bg-foreground/[0.03] last:border-b-0"
+              />
+            ))}
+          </div>
+        ) : error ? (
+          <p className="px-5 py-10 text-center text-sm text-muted-foreground">
+            No se han podido cargar los avisos.
+          </p>
+        ) : items.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 px-5 py-10 text-center">
+            <span className="grid size-10 place-items-center bg-success/40 text-success-foreground">
+              <CircleCheckIcon aria-hidden="true" className="size-5" />
+            </span>
+            <p className="text-sm text-muted-foreground">Estás al día. No hay plazos ni trámites atascados.</p>
+          </div>
+        ) : (
+          <ul className="flex flex-col">
+            {items.map((item) => (
+              <li
+                key={item.id}
+                className="border-b border-[color-mix(in_srgb,#201e1d_6%,transparent)] last:border-b-0"
+              >
+                <FilaPlazo item={item} onIr={() => onIr(item)} />
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function FilaPlazo({ item, onIr }: { item: ItemNovedad; onIr: () => void }) {
+  const critico = item.variante === "danger";
+  return (
+    <button
+      type="button"
+      onClick={onIr}
+      className="flex w-full items-start gap-3 px-5 py-3.5 text-left outline-none transition-colors hover:bg-foreground/[0.03] focus-visible:bg-foreground/[0.03] focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring"
+    >
+      <span
+        className={cn(
+          "mt-0.5 grid size-8 shrink-0 place-items-center",
+          critico ? "bg-danger text-danger-foreground" : "bg-warning text-warning-foreground",
+        )}
+      >
+        <TriangleAlertIcon aria-hidden="true" className="size-4" />
+      </span>
+      <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="truncate font-medium">{item.titulo}</span>
+        <span className="min-w-0 truncate text-sm text-muted-foreground">{item.detalle}</span>
+      </span>
+      <ChevronRightIcon aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
+    </button>
   );
 }
