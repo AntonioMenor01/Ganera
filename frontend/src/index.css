@@ -80,6 +80,10 @@
      cualquier rounded-sm...rounded-4xl sale a 0. */
   --radius: 0px;
 
+  /* Curvas de easing (design-engineering, Emil): las de CSS son flojas. Para feedback de UI
+     (pulsar, entrar) una ease-out fuerte que arranca rápido y asienta suave. */
+  --ease-out-strong: cubic-bezier(0.23, 1, 0.32, 1);
+
   /* Rampas de marca (v2). Para texto secundario, Gris 700 (--muted-foreground, >= 5,38:1);
      nunca grises mas claros ni tinta translucida como texto. */
   --gris-100: #f8f4f4;
