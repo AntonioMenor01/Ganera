@@ -13,6 +13,7 @@ import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { aErrorApi, mensajeDeError, type ErrorApi } from "@/shared/api/errores";
+import { useAutoRefresco } from "@/shared/ui/useAutoRefresco";
 import { listarTramites } from "./api";
 import type { EstadoTramite, Tramite } from "./types";
 import { TarjetaTramite } from "./TarjetaTramite";
@@ -149,6 +150,25 @@ export function TramitesPage() {
     setDatos(inicial());
     setVersion((v) => v + 1);
   }, []);
+
+  // Auto-refresco del tablero: cada estado se vuelve a pedir en silencio (sin volver a los
+  // esqueletos). Un fallo puntual conserva la columna; un éxito posterior recupera una que estuviera
+  // en error. Así el gestor ve entrar los trámites nuevos sin recargar la página.
+  const refrescarSilencioso = useCallback(() => {
+    for (const estado of ESTADOS_CARGADOS) {
+      listarTramites(0, TAMANIO_ESTADO, estado)
+        .then((pagina) => {
+          setDatos((prev) => ({
+            ...prev,
+            [estado]: { estado: "ok", total: pagina.totalElements, muestra: pagina.content },
+          }));
+        })
+        .catch(() => {
+          /* se conserva la columna que ya se ve */
+        });
+    }
+  }, []);
+  useAutoRefresco(refrescarSilencioso);
 
   // Abrir un trámite concreto (desde la campana de novedades o el alta de un ganadero/explotación),
   // o, al venir del Inicio con un estado, llevar su columna a la vista. Es la fusión con la cola:

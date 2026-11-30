@@ -5,6 +5,7 @@ import { BellIcon, CircleAlertIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { CLASE_ENLACE } from "@/shared/ui/enlace";
 import { mensajeDeError } from "@/shared/api/errores";
+import { useAutoRefresco } from "@/shared/ui/useAutoRefresco";
 import type { VarianteBadge } from "@/features/tramites/etiquetas";
 import { useNovedades } from "./useNovedades";
 import { textoContador, type ItemNovedad } from "./novedades";
@@ -32,7 +33,10 @@ const MARGEN_PX = 8;
  * `position: absolute` dentro de la barra, el panel salía cortado y «no se veía nada»).
  */
 export function CampanaNovedades() {
-  const { items, total, cargando, error, recargar } = useNovedades();
+  const { items, total, cargando, error, recargar, refrescar } = useNovedades();
+  // La campana está siempre visible: el badge se mantiene al día solo (silencioso, sin vaciarse ante
+  // un fallo puntual) para que un plazo que vence o una cola atascada no pasen desapercibidos.
+  useAutoRefresco(refrescar);
   const [abierto, setAbierto] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
   const botonRef = useRef<HTMLButtonElement>(null);

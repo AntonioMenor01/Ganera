@@ -10,6 +10,8 @@ export interface EstadoNovedades {
   cargando: boolean;
   error: ErrorApi | null;
   recargar: () => void;
+  /** Refresco silencioso (auto): no muestra «cargando» y un fallo conserva lo último bueno. */
+  refrescar: () => void;
 }
 
 /**
@@ -46,5 +48,18 @@ export function useNovedades(): EstadoNovedades {
     };
   }, [version]);
 
-  return { items, total: items.length, cargando, error, recargar };
+  // Refresco silencioso para el auto-refresco: sin parpadeo de «cargando»; un fallo transitorio
+  // conserva lo que ya se ve (la campana nunca se vacía por un corte de red puntual).
+  const refrescar = useCallback(() => {
+    listarAlertas()
+      .then((alertas) => {
+        setError(null);
+        setItems(construirNovedades(alertas));
+      })
+      .catch(() => {
+        /* se conserva lo último bueno */
+      });
+  }, []);
+
+  return { items, total: items.length, cargando, error, recargar, refrescar };
 }

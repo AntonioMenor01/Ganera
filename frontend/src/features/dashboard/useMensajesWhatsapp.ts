@@ -27,6 +27,8 @@ export interface EstadoMensajes {
   cargando: boolean;
   error: ErrorApi | null;
   recargar: () => void;
+  /** Refresco silencioso (auto): no muestra «cargando» y un fallo conserva lo que ya se ve. */
+  refrescar: () => void;
 }
 
 /**
@@ -86,5 +88,37 @@ export function useMensajesWhatsapp(): EstadoMensajes {
     };
   }, [version]);
 
-  return { items, hayAlguno, cargando, error, recargar };
+  // Refresco silencioso para el auto-refresco: mismo trabajo, sin «cargando» y conservando lo que ya
+  // se ve si falla (el widget no se vacía por un corte de red puntual).
+  const refrescar = useCallback(() => {
+    listarTramites(0, TAMANIO_LISTA)
+      .then(async (pagina) => {
+        const whatsapp = pagina.content.filter((t) => t.origen === "WHATSAPP");
+        const primeros = whatsapp.slice(0, MAX_MENSAJES);
+        const detalles = await Promise.all(
+          primeros.map((t) =>
+            obtenerDetalleTramite(t.id)
+              .then((d) => ({ t, d }))
+              .catch(() => ({ t, d: null })),
+          ),
+        );
+        setError(null);
+        setHayAlguno(whatsapp.length > 0);
+        setItems(
+          detalles.map(({ t, d }) => ({
+            tramiteId: t.id,
+            quien: d?.whatsapp?.destinatarioNombre ?? d?.ganaderoNombre ?? t.ganaderoNombre ?? null,
+            texto: d?.mensajeOriginal ?? null,
+            tipoTramite: t.tipoTramite,
+            estado: t.estado,
+            motivoRechazo: t.motivoRechazo,
+          })),
+        );
+      })
+      .catch(() => {
+        /* se conserva lo último bueno */
+      });
+  }, []);
+
+  return { items, hayAlguno, cargando, error, recargar, refrescar };
 }
