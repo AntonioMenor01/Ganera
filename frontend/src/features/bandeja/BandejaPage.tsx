@@ -11,6 +11,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { aErrorApi, mensajeDeError, type ErrorApi } from "@/shared/api/errores";
+import { useAutoRefresco } from "@/shared/ui/useAutoRefresco";
 import { iniciales } from "@/shared/layout/iniciales";
 import { listarTramites, obtenerDetalleTramite } from "@/features/tramites/api";
 import { BadgeEstadoTramite } from "@/features/tramites/BadgesTramite";
@@ -54,6 +55,21 @@ export function BandejaPage() {
   const [revisionId, setRevisionId] = useState<number | null>(null);
 
   const recargar = useCallback(() => setVersion((v) => v + 1), []);
+
+  // Auto-refresco de la lista: entran los mensajes nuevos de WhatsApp sin recargar la página. Es
+  // silencioso (no toca «cargando» ni la selección actual: la lista se intercambia por su clave) y un
+  // fallo puntual conserva lo que ya se ve. No refresca el detalle abierto, que es su propia carga.
+  const refrescarSilencioso = useCallback(() => {
+    listarTramites(0, TAMANIO)
+      .then((pagina) => {
+        setItems(pagina.content.filter((t) => t.origen === "WHATSAPP"));
+        setError(null);
+      })
+      .catch(() => {
+        /* se conserva la lista que ya se ve */
+      });
+  }, []);
+  useAutoRefresco(refrescarSilencioso);
 
   useEffect(() => {
     let cancelado = false;

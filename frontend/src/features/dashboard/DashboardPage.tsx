@@ -31,6 +31,7 @@ import type { ItemNovedad } from "@/features/novedades/novedades";
 import { useMensajesWhatsapp, type MensajeInicio } from "./useMensajesWhatsapp";
 import { abrirPrimerosPasos } from "@/features/onboarding/primerosPasos";
 import { usePrimerosPasos } from "@/features/onboarding/PrimerosPasosContexto";
+import { useAutoRefresco } from "@/shared/ui/useAutoRefresco";
 import { fechaLargaMadrid, nombrePila, saludo } from "./saludo";
 
 /**
@@ -87,6 +88,33 @@ export function DashboardPage() {
     novedades.recargar();
     mensajes.recargar();
   }, [novedades, mensajes]);
+
+  // Auto-refresco: la bandeja del día se mantiene al día sola (los WhatsApp de los ganaderos entran
+  // sin que el gestor recargue). Silencioso: no parpadea «cargando» ni se vacía ante un fallo
+  // puntual; un éxito posterior recupera el panel si estaba en error.
+  const refrescarSilencioso = useCallback(() => {
+    Promise.all([
+      listarTramites(0, TAMANIO_FEED, "PENDIENTE_REVISION"),
+      listarTramites(0, 1, "APROBADO"),
+      listarTramites(0, TAMANIO_ACTIVIDAD, "HECHO_EN_OVZ"),
+    ])
+      .then(([pendientes, aprobado, hecho]) => {
+        setCarga({
+          fase: "ok",
+          porRevisar: pendientes.totalElements,
+          muestra: pendientes.content,
+          faltaOvz: aprobado.totalElements,
+          hechos: hecho.totalElements,
+          hechosMuestra: hecho.content,
+        });
+      })
+      .catch(() => {
+        /* se conserva lo que ya se ve */
+      });
+    novedades.refrescar();
+    mensajes.refrescar();
+  }, [novedades, mensajes]);
+  useAutoRefresco(refrescarSilencioso);
 
   useEffect(() => {
     let cancelado = false;
