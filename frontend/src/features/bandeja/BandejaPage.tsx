@@ -234,12 +234,15 @@ export function BandejaPage() {
             {!cargando &&
               filtrados.map((tramite) => {
                 const activo = tramite.id === seleccionadoId;
-                const titulo =
-                  tramite.explotacionNombre?.trim() ||
-                  tramite.explotacionCodigoRega ||
-                  `Trámite #${tramite.id}`;
-                const preview =
+                // Lidera con el ganadero (el gestor piensa en clientes), como en el resto de la app
+                // desde MEJ-09; si no hay, cae a la explotación. La explotación y el tipo van debajo.
+                const ganadero = tramite.ganaderoNombre?.trim() || null;
+                const explot =
+                  tramite.explotacionNombre?.trim() || tramite.explotacionCodigoRega || null;
+                const titulo = ganadero ?? explot ?? `Trámite #${tramite.id}`;
+                const tipo =
                   etiquetaTipoTramite(tramite.tipoTramite ?? "") || "Sin tipo todavía";
+                const preview = ganadero && explot ? `${explot} · ${tipo}` : tipo;
                 const st = presentacionEstadoTramite(tramite);
                 return (
                   <button

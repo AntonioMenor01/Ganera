@@ -141,6 +141,28 @@ describe("BandejaPage (mock v2)", () => {
     expect(screen.getByRole("button", { name: "Revisar y responder" })).toBeInTheDocument();
   });
 
+  it("la fila lidera con el nombre del ganadero (y conserva la explotación debajo)", async () => {
+    conSesion();
+    const t = tramite({
+      id: 1,
+      ganaderoNombre: "Pedro Sanz",
+      explotacionNombre: "Dehesa Norte",
+      tipoTramite: "ALTA_NACIMIENTO",
+    });
+    server.use(
+      http.get(apiUrl("/tramites"), () =>
+        HttpResponse.json({ content: [t], totalElements: 1, totalPages: 1, number: 0, size: 50 }),
+      ),
+      http.get(apiUrl("/tramites/1"), () => HttpResponse.json(detalleDe(t))),
+    );
+    montar();
+
+    const fila = await screen.findByRole("button", { name: /Pedro Sanz/ });
+    // El ganadero encabeza, y la explotación sigue visible en la línea secundaria.
+    expect(fila).toHaveTextContent("Pedro Sanz");
+    expect(fila).toHaveTextContent("Dehesa Norte");
+  });
+
   it("el filtro Pendientes oculta los hechos en OVZ", async () => {
     conSesion();
     const pendiente = tramite({ id: 1, explotacionNombre: "Finca A" });
