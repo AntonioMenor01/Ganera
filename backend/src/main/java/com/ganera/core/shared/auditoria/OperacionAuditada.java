@@ -41,5 +41,9 @@ public enum OperacionAuditada {
     DESACTIVAR_CONTACTO,
     REACTIVAR_CONTACTO,
     VINCULAR_EXPLOTACION,
-    DESVINCULAR_EXPLOTACION
+    DESVINCULAR_EXPLOTACION,
+
+    // Usuario (equipo de la gestoria)
+    DESACTIVAR_USUARIO,
+    REACTIVAR_USUARIO
 }

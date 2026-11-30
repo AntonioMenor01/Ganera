@@ -42,6 +42,8 @@ public enum AccionAuditoria {
     // Alta de gestorias (onboarding interno y registro publico) y suscripciones
     GESTORIA_CREADA,
     USUARIO_CREADO,
+    USUARIO_DESACTIVADO,
+    USUARIO_REACTIVADO,
     SUSCRIPCION_CREADA,
     SUSCRIPCION_CANTIDAD_FIJADA,
     SUSCRIPCION_ESTADO_CAMBIADO,

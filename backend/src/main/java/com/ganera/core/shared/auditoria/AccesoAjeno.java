@@ -3,6 +3,7 @@ package com.ganera.core.shared.auditoria;
 import com.ganera.core.contacto.ContactoRepository;
 import com.ganera.core.explotacion.ExplotacionRepository;
 import com.ganera.core.ganadero.GanaderoRepository;
+import com.ganera.core.gestoria.UsuarioRepository;
 import com.ganera.core.ovz.DocumentoOvzRepository;
 import com.ganera.core.tramite.TramiteRepository;
 import org.springframework.stereotype.Component;
@@ -33,16 +34,19 @@ public class AccesoAjeno {
     private final ExplotacionRepository explotacionRepository;
     private final ContactoRepository contactoRepository;
     private final DocumentoOvzRepository documentoOvzRepository;
+    private final UsuarioRepository usuarioRepository;
 
     public AccesoAjeno(AuditoriaService auditoriaService, TramiteRepository tramiteRepository,
                        GanaderoRepository ganaderoRepository, ExplotacionRepository explotacionRepository,
-                       ContactoRepository contactoRepository, DocumentoOvzRepository documentoOvzRepository) {
+                       ContactoRepository contactoRepository, DocumentoOvzRepository documentoOvzRepository,
+                       UsuarioRepository usuarioRepository) {
         this.auditoriaService = auditoriaService;
         this.tramiteRepository = tramiteRepository;
         this.ganaderoRepository = ganaderoRepository;
         this.explotacionRepository = explotacionRepository;
         this.contactoRepository = contactoRepository;
         this.documentoOvzRepository = documentoOvzRepository;
+        this.usuarioRepository = usuarioRepository;
     }
 
     /** Audita si el Tramite de ese id es de otra gestoria. Devuelve true si era ajeno (dejo fila). */
@@ -73,6 +77,12 @@ public class AccesoAjeno {
     public boolean documentoOvz(Long usuarioId, Long gestoriaId, Long id, OperacionAuditada operacion) {
         return auditarSiAjeno(documentoOvzRepository.existsByIdAndGestoriaIdNot(id, gestoriaId),
                 usuarioId, gestoriaId, EntidadAuditada.DOCUMENTO_OVZ, id, operacion);
+    }
+
+    /** Audita si el Usuario de ese id es de otra gestoria (gestion del equipo: desactivar/reactivar). */
+    public boolean usuario(Long usuarioId, Long gestoriaId, Long id, OperacionAuditada operacion) {
+        return auditarSiAjeno(usuarioRepository.existsByIdAndGestoriaIdNot(id, gestoriaId),
+                usuarioId, gestoriaId, EntidadAuditada.USUARIO, id, operacion);
     }
 
     /**

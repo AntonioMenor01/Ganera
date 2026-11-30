@@ -73,6 +73,9 @@ class InventarioAuditoriaTest {
         RUTAS.put("POST /contactos/{id}/reactivar", Cobertura.auditada("shared.auditoria.AuditoriaUsuarioEndToEndTest"));
         RUTAS.put("POST /contactos/{id}/explotaciones", Cobertura.auditada("shared.auditoria.AuditoriaUsuarioEndToEndTest"));
         RUTAS.put("DELETE /contactos/{id}/explotaciones/{explotacionId}", Cobertura.auditada("shared.auditoria.AuditoriaUsuarioEndToEndTest"));
+        RUTAS.put("POST /usuarios", Cobertura.auditada("gestoria.GestionUsuariosEndToEndTest"));
+        RUTAS.put("DELETE /usuarios/{id}", Cobertura.auditada("gestoria.GestionUsuariosEndToEndTest"));
+        RUTAS.put("POST /usuarios/{id}/reactivar", Cobertura.auditada("gestoria.GestionUsuariosEndToEndTest"));
         RUTAS.put("POST /tramites", Cobertura.auditada("tramite.TramiteAltaEndToEndTest"));
         RUTAS.put("PATCH /tramites/{id}", Cobertura.auditada("shared.auditoria.AuditoriaUsuarioEndToEndTest"));
         RUTAS.put("POST /tramites/{id}/aprobar", Cobertura.auditada("shared.auditoria.AuditoriaUsuarioEndToEndTest"));
