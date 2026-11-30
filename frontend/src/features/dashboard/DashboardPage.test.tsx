@@ -187,6 +187,27 @@ describe("DashboardPage: estado del día", () => {
     await waitFor(() => expect(router.state.location.pathname).toBe("/tramites"));
     expect((router.state.location.state as { filtroEstado?: string }).filtroEstado).toBe("PENDIENTE_REVISION");
   });
+
+  it("cuenta los mismos grupos que las columnas de Control (coherencia #11)", async () => {
+    conSesion();
+    // Cada tarjeta debe sumar su grupo entero, como Control: Por revisar = extracción + revisión;
+    // falta OVZ = aprobado + en proceso + error OVZ; Hecho = hecho + ejecutado.
+    tramitesPorEstado({
+      PENDIENTE_REVISION: paginaTramites([], 3),
+      PENDIENTE_EXTRACCION: paginaTramites([], 2),
+      APROBADO: paginaTramites([], 1),
+      EN_PROCESO: paginaTramites([], 1),
+      ERROR_OVZ: paginaTramites([], 1),
+      HECHO_EN_OVZ: paginaTramites([], 4),
+      EJECUTADO_OVZ: paginaTramites([], 1),
+    });
+    montar();
+
+    const estado = await screen.findByRole("region", { name: "Estado del día" });
+    // Dos «5»: por revisar (3+2) y hecho (4+1); un «3»: falta OVZ (1+1+1).
+    expect(await within(estado).findAllByText("5")).toHaveLength(2);
+    expect(within(estado).getByText("3")).toBeInTheDocument();
+  });
 });
 
 describe("DashboardPage: lo que necesita tu atención", () => {
