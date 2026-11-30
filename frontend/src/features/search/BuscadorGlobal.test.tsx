@@ -15,6 +15,7 @@ function montar() {
     [
       { path: "/", element: <BuscadorGlobal /> },
       { path: "/ganaderos/:id", element: <h1>Ficha del ganadero</h1> },
+      { path: "/explotaciones/:id", element: <h1>Ficha de la explotación</h1> },
     ],
     { initialEntries: ["/"] },
   );
@@ -59,6 +60,23 @@ describe("BuscadorGlobal", () => {
     await userEvent.click(await within(dialogo).findByRole("link", { name: /María López/ }));
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/ganaderos/7"));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("el resultado de explotación lleva a su ficha de explotación (no a la del ganadero)", async () => {
+    responde({
+      explotaciones: [
+        { id: 9, codigoRega: "ES940000000001", nombre: "Finca El Roble", ganaderoId: 5, ganaderoNombre: "Juan Pérez" },
+      ],
+    });
+    const router = montar();
+
+    await userEvent.click(screen.getByRole("button", { name: /Buscar ganadero/ }));
+    const dialogo = await screen.findByRole("dialog");
+    await userEvent.type(within(dialogo).getByRole("textbox"), "roble");
+    await userEvent.click(await within(dialogo).findByRole("link", { name: /ES940000000001/ }));
+
+    await waitFor(() => expect(router.state.location.pathname).toBe("/explotaciones/9"));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
   });
 
