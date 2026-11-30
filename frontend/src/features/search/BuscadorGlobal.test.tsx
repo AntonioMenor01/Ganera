@@ -8,7 +8,7 @@ import { server } from "@/test/server";
 import { BuscadorGlobal } from "./BuscadorGlobal";
 import type { ResultadosBusqueda } from "./types";
 
-const VACIO: ResultadosBusqueda = { ganaderos: [], explotaciones: [], animales: [] };
+const VACIO: ResultadosBusqueda = { ganaderos: [], explotaciones: [], animales: [], tramites: [] };
 
 function montar() {
   const router = createMemoryRouter(
@@ -16,6 +16,7 @@ function montar() {
       { path: "/", element: <BuscadorGlobal /> },
       { path: "/ganaderos/:id", element: <h1>Ficha del ganadero</h1> },
       { path: "/explotaciones/:id", element: <h1>Ficha de la explotación</h1> },
+      { path: "/tramites", element: <h1>Control</h1> },
     ],
     { initialEntries: ["/"] },
   );
@@ -78,6 +79,30 @@ describe("BuscadorGlobal", () => {
 
     await waitFor(() => expect(router.state.location.pathname).toBe("/explotaciones/9"));
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  it("busca un trámite por su número y al elegirlo abre su revisión en Control", async () => {
+    responde({
+      tramites: [
+        {
+          id: 142,
+          tipoTramite: "BAJA_MUERTE",
+          estado: "PENDIENTE_REVISION",
+          explotacionCodigoRega: "ES940000000001",
+          ganaderoNombre: "Juan Pérez",
+        },
+      ],
+    });
+    const router = montar();
+
+    await userEvent.click(screen.getByRole("button", { name: /Buscar ganadero/ }));
+    const dialogo = await screen.findByRole("dialog");
+    await userEvent.type(within(dialogo).getByRole("textbox"), "142");
+
+    await userEvent.click(await within(dialogo).findByRole("link", { name: /#142/ }));
+    await waitFor(() => expect(router.state.location.pathname).toBe("/tramites"));
+    // Lleva el id para que Control abra su modal de revisión.
+    expect(router.state.location.state).toEqual({ abrirTramiteId: 142 });
   });
 
   it("se abre con Ctrl+K", async () => {

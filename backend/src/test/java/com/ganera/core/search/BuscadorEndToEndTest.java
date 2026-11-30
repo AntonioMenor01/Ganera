@@ -12,6 +12,11 @@ import com.ganera.core.facturacion.SuscripcionRepository;
 import com.ganera.core.ganadero.GanaderoRepository;
 import com.ganera.core.gestoria.GestoriaRepository;
 import com.ganera.core.gestoria.UsuarioRepository;
+import com.ganera.core.explotacion.Explotacion;
+import com.ganera.core.tramite.EstadoTramite;
+import com.ganera.core.tramite.Tramite;
+import com.ganera.core.tramite.TramiteRepository;
+import com.ganera.core.tramite.TipoTramite;
 import com.ganera.core.onboarding.OnboardingRequest;
 import com.ganera.core.onboarding.OnboardingResponse;
 import com.ganera.core.shared.auditoria.LimpiezaAuditoria;
@@ -62,6 +67,7 @@ class BuscadorEndToEndTest {
     @Autowired private SuscripcionRepository suscripcionRepository;
     @Autowired private UsuarioRepository usuarioRepository;
     @Autowired private GestoriaRepository gestoriaRepository;
+    @Autowired private TramiteRepository tramiteRepository;
     @Autowired private JdbcTemplate jdbcTemplate;
 
     private String tokenA;
@@ -91,6 +97,7 @@ class BuscadorEndToEndTest {
         // El onboarding, el login y la importación (auditados) dejan filas en `auditoria` con FK sin
         // ON DELETE a usuario/gestoría: hay que vaciarla antes de borrar usuarios y gestorías.
         LimpiezaAuditoria.borrar(jdbcTemplate);
+        tramiteRepository.deleteAll();
         contactoExplotacionRepository.deleteAll();
         contactoRepository.deleteAll();
         animalRepository.deleteAll();
@@ -146,6 +153,35 @@ class BuscadorEndToEndTest {
     }
 
     // --- helpers -----------------------------------------------------------------------------
+
+    @Test
+    void saltaAUnTramitePorSuNumeroSoloEnSuGestoria() throws Exception {
+        Long id = crearTramite("ES940000000001", TipoTramite.BAJA_MUERTE);
+
+        JsonNode r = buscar(tokenA, String.valueOf(id));
+        assertThat(campos(r, "tramites", "id")).containsExactly(String.valueOf(id));
+        assertThat(r.get("tramites").get(0).get("tipoTramite").asText()).isEqualTo("BAJA_MUERTE");
+        assertThat(r.get("tramites").get(0).get("ganaderoNombre").asText()).isEqualTo("Juan Pérez Gómez");
+        assertThat(r.get("tramites").get(0).get("explotacionCodigoRega").asText()).isEqualTo("ES940000000001");
+
+        // Aislamiento: la gestoría B no encuentra el trámite de A por su número.
+        assertThat(buscar(tokenB, String.valueOf(id)).get("tramites").size()).isZero();
+        // Un número que no es de ningún trámite: grupo vacío, no un error.
+        assertThat(buscar(tokenA, "99999999").get("tramites").size()).isZero();
+    }
+
+    /** Crea un trámite en la gestoría dueña de la explotación con ese REGA y devuelve su id. */
+    private Long crearTramite(String codigoRega, TipoTramite tipo) {
+        Explotacion explotacion = explotacionRepository.findAll().stream()
+                .filter(e -> codigoRega.equals(e.getCodigoRega())).findFirst().orElseThrow();
+        Tramite tramite = new Tramite();
+        tramite.setGestoria(explotacion.getGestoria());
+        tramite.setExplotacion(explotacion);
+        tramite.setTipoTramite(tipo);
+        tramite.setEstado(EstadoTramite.PENDIENTE_REVISION);
+        tramite.setVersion(0L);
+        return tramiteRepository.save(tramite).getId();
+    }
 
     private JsonNode buscar(String token, String q) throws Exception {
         HttpHeaders headers = new HttpHeaders();
