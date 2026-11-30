@@ -112,14 +112,19 @@ export function PrimerosPasosProvider({ children }: { children: ReactNode }) {
     [usuarioId],
   );
 
-  // «En curso»: ni terminado ni intacto. Dispara la detección y enseña píldora/coachmarks.
-  const enCurso =
+  // «En progreso»: ni terminado ni intacto. Dispara la detección; ya NO basta para seguir «activo»
+  // (la configuración completa lo apaga, ver `activo` más abajo).
+  const enProgreso =
     usuarioId != null && !progreso.terminada && (abierta || hayProgresoGuardado(usuarioId));
 
-  // Detección de los pasos auto con datos reales, mientras el onboarding esté en curso. Se repite al
-  // abrir la guía (para ver recién hecho lo que se acaba de configurar) y con refrescos explícitos.
+  // La detección corre mientras hay onboarding en progreso Y también con la guía abierta aunque
+  // conste «terminada», para que al REABRIRLA muestre el estado real (no todos los pasos a cero).
+  const necesitaDeteccion = usuarioId != null && (abierta || enProgreso);
+
+  // Detección de los pasos auto con datos reales. Se repite al abrir la guía (para ver recién hecho
+  // lo que se acaba de configurar) y con refrescos explícitos.
   useEffect(() => {
-    if (!enCurso) {
+    if (!necesitaDeteccion) {
       setDetectados(SIN_DETECTAR);
       return;
     }
@@ -128,7 +133,7 @@ export function PrimerosPasosProvider({ children }: { children: ReactNode }) {
       .then((res) => setDetectados(res))
       .catch(() => {});
     return () => abort.abort();
-  }, [enCurso, versionDeteccion]);
+  }, [necesitaDeteccion, versionDeteccion]);
 
   // Cada vez que se abre, re-detecta (por si acaba de configurarse algo fuera de la guía).
   useEffect(() => {
@@ -152,6 +157,15 @@ export function PrimerosPasosProvider({ children }: { children: ReactNode }) {
     return i === -1 ? TOTAL_PASOS - 1 : i;
   }, [pasos]);
   const ovzHecho = detectados.ovz;
+
+  // Configuración realmente completa: hechos los 3 pasos que REQUIEREN acción (OVZ requisito +
+  // ganadero + inventario; los otros 5 son explicativos, solo lectura). Cuando lo está, el
+  // onboarding deja de estar «activo»: la píldora «Continuar configuración», el contador «N/total»
+  // del Inicio y los coachmarks dejan de salir, aunque el usuario no pulse «Empezar» (BUG que
+  // corregimos: el último paso «¡Todo listo!» nunca se marcaba hecho y «Empezar» exige OVZ, así que
+  // antes la píldora no desaparecía nunca). La guía sigue reabrible desde «Primeros pasos».
+  const configuracionCompleta = detectados.ovz && detectados.ganadero && detectados.inventario;
+  const activo = enProgreso && !configuracionCompleta;
 
   const abrir = useCallback(() => setAbierta(true), []);
 
@@ -194,7 +208,7 @@ export function PrimerosPasosProvider({ children }: { children: ReactNode }) {
 
   const coachParaPantalla = useCallback(
     (pantalla: string): PasoGuia | null => {
-      if (!enCurso) return null;
+      if (!activo) return null;
       const paso = PASOS_GUIA.find(
         (p) =>
           p.coach?.pantalla === pantalla &&
@@ -203,12 +217,12 @@ export function PrimerosPasosProvider({ children }: { children: ReactNode }) {
       );
       return paso ?? null;
     },
-    [enCurso, completado, progreso.coachDescartados],
+    [activo, completado, progreso.coachDescartados],
   );
 
   const valor = useMemo<PrimerosPasosValor>(
     () => ({
-      activo: enCurso,
+      activo,
       abierta,
       pasos,
       indiceActivo,
@@ -225,7 +239,7 @@ export function PrimerosPasosProvider({ children }: { children: ReactNode }) {
       descartarCoach,
     }),
     [
-      enCurso,
+      activo,
       abierta,
       pasos,
       indiceActivo,

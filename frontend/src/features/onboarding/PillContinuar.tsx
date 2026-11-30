@@ -1,37 +1,46 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { CompassIcon, XIcon } from "lucide-react";
+import { useAuth } from "@/shared/auth/AuthContext";
 import { usePrimerosPasos } from "./PrimerosPasosContexto";
 
-/** Clave de sesión para ocultar la píldora hasta cerrar la pestaña (MEJ-06: era intrusiva). */
-const CLAVE_OCULTA = "ganera.pill-continuar.oculta";
+/** Clave (localStorage, POR USUARIO) para ocultar la píldora de forma permanente al pulsar «×». Antes
+ * era de sesión (MEJ-06) y reaparecía cada vez; el usuario pidió que, si la descarta, no vuelva a
+ * salir. Es solo la píldora flotante: el botón «Primeros pasos» del Inicio sigue abriendo la guía. */
+function claveOculta(usuarioId: number | null): string {
+  return `ganera.pill-continuar.oculta.${usuarioId ?? "anon"}`;
+}
 
-function leerOculta(): boolean {
+function leerOculta(usuarioId: number | null): boolean {
   try {
-    return sessionStorage.getItem(CLAVE_OCULTA) === "1";
+    return localStorage.getItem(claveOculta(usuarioId)) === "1";
   } catch {
     return false;
   }
 }
 
 /**
- * Acceso persistente a la guía mientras el onboarding esté incompleto: una píldora flotante
- * «Continuar configuración · N/Total» que reabre la guía por donde iba. Muestra el MISMO contador de
- * progreso que el Inicio y la guía (pasos hechos / total), para no contradecirse (MEJ-05: antes decía
- * «paso X de N», un número distinto que parecía un error). Se puede descartar durante la sesión con la
- * «×» (MEJ-06); el botón «Primeros pasos» del Inicio sigue reabriendo la guía. Se oculta también
- * cuando la guía está abierta, cuando el onboarding terminó o cuando no está en curso.
+ * Acceso a la guía mientras el onboarding esté incompleto: una píldora flotante «Continuar
+ * configuración · N/Total» que reabre la guía por donde iba. Muestra el MISMO contador que el Inicio y
+ * la guía (MEJ-05). Se oculta cuando la guía está abierta, cuando el onboarding terminó, cuando ya no
+ * está «activo» (configuración completa: OVZ + ganadero + inventario — así deja de salir al acabar los
+ * pasos) o cuando el usuario la descarta con la «×» (ahora de forma permanente, por usuario).
  */
 export function PillContinuar() {
   const { activo, abierta, terminada, hechos, total, abrir } = usePrimerosPasos();
-  const [oculta, setOculta] = useState(leerOculta);
+  const { usuario } = useAuth();
+  const usuarioId = usuario?.id ?? null;
+  const [oculta, setOculta] = useState(() => leerOculta(usuarioId));
+
+  // Al cambiar de usuario (o al montar con su id ya disponible), relee su preferencia.
+  useEffect(() => setOculta(leerOculta(usuarioId)), [usuarioId]);
 
   if (!activo || abierta || terminada || oculta) return null;
 
   function descartar() {
     try {
-      sessionStorage.setItem(CLAVE_OCULTA, "1");
+      localStorage.setItem(claveOculta(usuarioId), "1");
     } catch {
-      /* sessionStorage no disponible: al menos se oculta en memoria */
+      /* sin almacenamiento: al menos se oculta en memoria */
     }
     setOculta(true);
   }
