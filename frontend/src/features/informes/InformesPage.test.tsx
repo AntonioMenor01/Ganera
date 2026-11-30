@@ -1,4 +1,5 @@
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { describe, expect, it } from "vitest";
@@ -35,6 +36,7 @@ function montar() {
       <RouterProvider router={router} />
     </AuthProvider>,
   );
+  return router;
 }
 
 describe("InformesPage", () => {
@@ -69,5 +71,22 @@ describe("InformesPage", () => {
     expect(screen.getAllByText("7").length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText("9").length).toBeGreaterThanOrEqual(1);
     expect(screen.getAllByText("Pendiente de revisión").length).toBeGreaterThanOrEqual(1);
+  });
+
+  it("al pulsar un estado del detalle lleva a Control con ese estado (deep-link a su columna)", async () => {
+    conSesion();
+    server.use(
+      http.get(apiUrl("/tramites"), ({ request }) => {
+        const estado = new URL(request.url).searchParams.get("estado");
+        return HttpResponse.json(pagina(estado ? 2 : 10));
+      }),
+      http.get(apiUrl("/ganaderos"), () => HttpResponse.json(pagina(7))),
+      http.get(apiUrl("/explotaciones"), () => HttpResponse.json(pagina(9))),
+    );
+    const router = montar();
+
+    await userEvent.click(await screen.findByRole("link", { name: /Aprobado/ }));
+    expect(router.state.location.pathname).toBe("/tramites");
+    expect(router.state.location.state).toEqual({ filtroEstado: "APROBADO" });
   });
 });

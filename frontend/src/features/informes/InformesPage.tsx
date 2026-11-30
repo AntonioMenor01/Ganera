@@ -240,7 +240,12 @@ export function InformesPage() {
               return (
                 <li key={estado} className="flex flex-col gap-1">
                   <div className="flex items-center gap-2 text-[13px]">
-                    <Link to="/tramites" className={cn(CLASE_ENLACE, "flex-1 font-medium")}>
+                    {/* Deep-link a Control: al pulsar un estado, lleva a su columna (como el Inicio). */}
+                    <Link
+                      to="/tramites"
+                      state={{ filtroEstado: estado }}
+                      className={cn(CLASE_ENLACE, "flex-1 font-medium")}
+                    >
                       {ESTADOS_TRAMITE[estado].etiqueta}
                     </Link>
                     <span className="font-bold tabular-nums">{cargando ? "…" : v}</span>
