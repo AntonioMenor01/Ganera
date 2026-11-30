@@ -46,6 +46,9 @@ despliega Antonio (Clever); los de frontend van a Vercel por `main`.
 | MEJ-16 | P3 ✅ | Pulido | Buscador: la explotación ahora abre su ficha `/explotaciones/:id` (PR #77) | S |
 | MEJ-17 | BLOQUEADO | Valor núcleo | Escalón 2: rellenar OVZ para que el gestor pulse «Enviar» | L |
 | MEJ-18 | P0 ✅ | NUEVO · confianza | Auto-refresco: bandeja/Inicio/Control/campana se actualizan solas (PR #76) | S–M |
+| MEJ-19 | P2 ✅ | NUEVO · búsqueda | Bandeja: buscar por ganadero e insensible a tildes (PR #79) | S |
+| MEJ-20 | P2 ✅ | NUEVO · coherencia | Bandeja: la fila lidera con el ganadero (como MEJ-09) (PR #80) | S |
+| MEJ-21 | P3 ✅ | NUEVO · navegación | Informes: el detalle por estado hace deep-link a su columna en Control (PR #81) | S |
 
 ---
 
@@ -220,6 +223,21 @@ despliega Antonio (Clever); los de frontend van a Vercel por `main`.
 - La explotación del buscador global ahora abre su **ficha de explotación** (`/explotaciones/:id`), no
   la del ganadero. El crotal sigue yendo al ganadero (su resultado no trae el id de explotación: sería
   cambio de backend). Se borró de paso `ProximamentePage` (código muerto, sin ruta).
+
+### MEJ-19 · Bandeja: buscar por ganadero e insensible a tildes — ✅ HECHO (PR #79)
+- La búsqueda local de la Bandeja no encontraba por nombre de ganadero (el gestor piensa en clientes) y
+  distinguía tildes («lucia» no hallaba «Lucía»). Nuevo `shared/texto/normalizarBusqueda` (NFD + quita
+  diacríticos, ñ→n), mismo criterio que la búsqueda del backend; la Bandeja ahora busca por ganadero y
+  sin tildes.
+
+### MEJ-20 · Bandeja: la fila lidera con el ganadero — ✅ HECHO (PR #80)
+- Coherencia con el resto de la app (desde MEJ-09 las tarjetas lideran con el ganadero). La fila de la
+  Bandeja encabeza con el nombre del ganadero y muestra explotación · tipo debajo; sin ganadero, cae a
+  la explotación como antes.
+
+### MEJ-21 · Informes: deep-link del detalle a su columna en Control — ✅ HECHO (PR #81)
+- Pulsar un estado en «Detalle por estado» caía arriba de Control sin filtrar; ahora lleva a la columna
+  de ese estado (mismo `location.state.filtroEstado` que ya usa el Inicio).
 
 ## BLOQUEADO
 
