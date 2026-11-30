@@ -11,9 +11,10 @@ import { sinResultados } from "./types";
 
 /**
  * Buscador global: un disparador con forma de campo en la barra (y atajo Ctrl/⌘+K) que abre una
- * paleta con los resultados agrupados (ganaderos, explotaciones, crotales). Cada resultado lleva a
- * la ficha del ganadero correspondiente. Autocontenido: se monta una vez en AppLayout; `className`
- * coloca el disparador.
+ * paleta con los resultados agrupados (ganaderos, explotaciones, crotales). El ganadero lleva a su
+ * ficha; la explotación, a su ficha de explotación (`/explotaciones/:id`); el crotal, a la ficha del
+ * ganadero (donde vive su explotación: el resultado de animal no trae el id de explotación).
+ * Autocontenido: se monta una vez en AppLayout; `className` coloca el disparador.
  */
 export function BuscadorGlobal({ className }: { className?: string }) {
   const [abierto, setAbierto] = useState(false);
@@ -147,7 +148,7 @@ function Resultados({
         {resultados.explotaciones.map((e) => (
           <ItemResultado
             key={`e-${e.id}`}
-            to={`/ganaderos/${e.ganaderoId}`}
+            to={`/explotaciones/${e.id}`}
             onIr={onIr}
             principal={e.codigoRega}
             secundario={e.nombre ? `${e.nombre} · ${e.ganaderoNombre}` : e.ganaderoNombre}
