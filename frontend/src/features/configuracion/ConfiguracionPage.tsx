@@ -1,12 +1,8 @@
 import { useCallback, useEffect, useState, type FormEvent, type ReactNode } from "react";
-import { Link } from "react-router-dom";
 import {
   Building2Icon,
   CreditCardIcon,
-  FileTextIcon,
   MessageCircleIcon,
-  PlugIcon,
-  ShieldCheckIcon,
   UserCogIcon,
   UsersRoundIcon,
   type LucideIcon,
@@ -18,7 +14,6 @@ import { Label } from "@/components/ui/label";
 import { cn } from "@/lib/utils";
 import { aErrorApi, mensajeDeError, type ErrorApi } from "@/shared/api/errores";
 import { useAuth } from "@/shared/auth/AuthContext";
-import { CLASE_ENLACE } from "@/shared/ui/enlace";
 import { obtenerEstadoSuscripcion } from "@/features/facturacion/api";
 import type { SuscripcionEstado } from "@/features/facturacion/types";
 import {
@@ -49,21 +44,12 @@ const ETIQUETA_SUSCRIPCION: Record<SuscripcionEstado["estado"], string> = {
   CANCELADA: "Cancelada",
 };
 
-type SeccionConfig =
-  | "gestoria"
-  | "equipo"
-  | "ovz"
-  | "whatsapp"
-  | "plantillas"
-  | "suscripcion"
-  | "cuenta";
+type SeccionConfig = "gestoria" | "equipo" | "whatsapp" | "suscripcion" | "cuenta";
 
 const SECCIONES: { id: SeccionConfig; label: string; Icono: LucideIcon }[] = [
   { id: "gestoria", label: "Gestoría", Icono: Building2Icon },
   { id: "equipo", label: "Equipo", Icono: UsersRoundIcon },
-  { id: "ovz", label: "OVZ.net (Cañada)", Icono: ShieldCheckIcon },
   { id: "whatsapp", label: "WhatsApp", Icono: MessageCircleIcon },
-  { id: "plantillas", label: "Plantillas de trámite", Icono: FileTextIcon },
   { id: "suscripcion", label: "Suscripción", Icono: CreditCardIcon },
   { id: "cuenta", label: "Cuenta", Icono: UserCogIcon },
 ];
@@ -197,32 +183,12 @@ export function ConfiguracionPage() {
         </nav>
 
         <div className="min-w-0">
-          {seccion === "gestoria" && (
-            <>
-              <Panel titulo="Datos de la gestoría">
-                {/* MEJ-04: se quitaron los campos Nombre/CIF/Dirección en «—» (no editables y sin
-                    dato real que mostrar: /auth/me no trae la ficha de la gestoría). Volverán cuando
-                    exista el endpoint para leerlos y editarlos; mientras, no se enseñan campos muertos. */}
-                <p className="text-sm text-muted-foreground">
-                  La ficha de la gestoría (nombre, CIF, dirección) se editará desde aquí más adelante.
-                  El inventario de ganaderos y explotaciones se carga en{" "}
-                  <Link to="/explotaciones" className={CLASE_ENLACE}>
-                    Explotaciones
-                  </Link>
-                  .
-                </p>
-              </Panel>
-              <PreferenciasOvzPanel />
-            </>
-          )}
+          {seccion === "gestoria" && <PreferenciasOvzPanel />}
 
           {seccion === "equipo" && (
             <Panel titulo="Equipo">
-              {/* MEJ-03: se quitó el botón «Invitar compañero» (deshabilitado, sin endpoint). Cuando
-                  exista el alta de empleados con roles (MEJ-08), vuelve con su funcionalidad. */}
               <p className="mb-4 text-sm text-muted-foreground">
-                Hoy la gestoría trabaja con un único usuario. Invitar compañeros con sus propios
-                accesos y roles llegará pronto.
+                Las personas con acceso a esta gestoría.
               </p>
               <ul className="divide-y divide-border border border-border">
                 <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
@@ -240,36 +206,6 @@ export function ConfiguracionPage() {
                   </span>
                 </li>
               </ul>
-            </Panel>
-          )}
-
-          {seccion === "ovz" && (
-            <Panel titulo="OVZ.net (Cañada)">
-              <div className="flex flex-wrap items-center gap-4 border-b-2 border-divisor pb-5">
-                <span className="grid size-12 place-items-center rounded-md bg-muted text-muted-foreground">
-                  <PlugIcon aria-hidden="true" className="size-6" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="text-lg font-bold">Sin conectar</p>
-                  <p className="text-[13px] text-muted-foreground">
-                    Puedes revisar y aprobar trámites. Enviar a OVZ.net es escalón 2 (modo asistido):
-                    las credenciales se guardarán cifradas más adelante.
-                  </p>
-                </div>
-              </div>
-              <div className="mt-5 grid gap-4 sm:grid-cols-2">
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="ovz-usuario">Usuario de OVZ.net</Label>
-                  <Input id="ovz-usuario" disabled placeholder="Pendiente de escalón 2" />
-                </div>
-                <div className="flex flex-col gap-1.5">
-                  <Label htmlFor="ovz-pass">Contraseña de OVZ.net</Label>
-                  <Input id="ovz-pass" type="password" disabled placeholder="••••••••" />
-                </div>
-              </div>
-              <Button type="button" className="mt-4 h-10" disabled>
-                Probar conexión
-              </Button>
             </Panel>
           )}
 
@@ -374,26 +310,7 @@ export function ConfiguracionPage() {
                   ))}
                 </ul>
               </Panel>
-
-              <Panel titulo="Plantillas de respuesta">
-                <p className="text-sm text-muted-foreground">
-                  Las plantillas editables de WhatsApp aún no están. Mientras, el texto se propone
-                  al responder desde el trámite.
-                </p>
-                <Button type="button" variant="outline" className="mt-3 h-8 bg-card" disabled>
-                  Nueva plantilla
-                </Button>
-              </Panel>
             </div>
-          )}
-
-          {seccion === "plantillas" && (
-            <Panel titulo="Plantillas de trámite">
-              <p className="text-sm text-muted-foreground">
-                Los campos por tipo de trámite se siguen en la ficha OVZ. Editar plantillas aquí
-                llegará más adelante.
-              </p>
-            </Panel>
           )}
 
           {seccion === "suscripcion" && (
@@ -634,8 +551,7 @@ function PreferenciasOvzPanel() {
   return (
     <Panel titulo="Preferencias para OVZ">
       <p className="mb-4 text-sm text-muted-foreground">
-        Valores fijos que la ficha OVZ rellena por ti (oficina, transporte, teléfono de la guía). Las
-        listas de sexo/raza se completarán tras la sesión de mapeo con OVZ.
+        Valores fijos que la ficha OVZ rellena por ti: oficina, transporte y teléfono de la guía.
       </p>
       {cargando ? (
         <p className="text-sm text-muted-foreground">Cargando…</p>

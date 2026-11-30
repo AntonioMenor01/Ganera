@@ -79,7 +79,11 @@ describe("ConfiguracionPage", () => {
     const user = userEvent.setup();
     expect(await screen.findByRole("heading", { name: "Configuración" })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Gestoría" })).toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "Datos de la gestoría" })).toBeInTheDocument();
+    // La sección Gestoría muestra las preferencias OVZ reales (no un placeholder «Datos de la gestoría»).
+    expect(await screen.findByRole("heading", { name: "Preferencias para OVZ" })).toBeInTheDocument();
+    // Ya no hay secciones «en obras»: ni credenciales OVZ (escalón 2) ni plantillas.
+    expect(screen.queryByRole("button", { name: /OVZ\.net/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Plantillas de trámite/ })).not.toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Suscripción" }));
     expect(await screen.findByText("Activa")).toBeInTheDocument();
