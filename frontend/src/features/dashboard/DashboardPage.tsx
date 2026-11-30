@@ -59,17 +59,44 @@ const TAMANIO_ACTIVIDAD = 5;
  * solo en el acento (una tarjeta y las acciones), nunca como relleno. */
 const PANEL = "rounded-lg border border-border bg-card";
 
+type DatosInicio = {
+  porRevisar: number;
+  muestra: Tramite[];
+  faltaOvz: number;
+  hechos: number;
+  hechosMuestra: Tramite[];
+};
+
 type Carga =
   | { fase: "cargando" }
   | { fase: "error"; error: ErrorApi }
-  | {
-      fase: "ok";
-      porRevisar: number;
-      muestra: Tramite[];
-      faltaOvz: number;
-      hechos: number;
-      hechosMuestra: Tramite[];
-    };
+  | ({ fase: "ok" } & DatosInicio);
+
+/**
+ * Carga los conteos del «Estado del día». Cada tarjeta cuenta EXACTAMENTE el mismo grupo de estados que
+ * su columna en Control (incoherencia #11): «Por revisar» = extracción + revisión; «Aprobado · falta
+ * OVZ» = aprobado + en proceso + error OVZ; «Hecho en OVZ» = hecho + ejecutado. Así el número del Inicio
+ * y el de Control siempre cuadran, también cuando el escalón 2 empiece a usar los estados OVZ. El feed y
+ * la actividad siguen mostrando solo los accionables (revisión / hechos a mano).
+ */
+async function cargarInicio(): Promise<DatosInicio> {
+  const [pendientes, aprobado, hecho, extraccion, enProceso, errorOvz, ejecutado] = await Promise.all([
+    listarTramites(0, TAMANIO_FEED, "PENDIENTE_REVISION"),
+    listarTramites(0, 1, "APROBADO"),
+    listarTramites(0, TAMANIO_ACTIVIDAD, "HECHO_EN_OVZ"),
+    listarTramites(0, 1, "PENDIENTE_EXTRACCION"),
+    listarTramites(0, 1, "EN_PROCESO"),
+    listarTramites(0, 1, "ERROR_OVZ"),
+    listarTramites(0, 1, "EJECUTADO_OVZ"),
+  ]);
+  return {
+    porRevisar: pendientes.totalElements + extraccion.totalElements,
+    muestra: pendientes.content,
+    faltaOvz: aprobado.totalElements + enProceso.totalElements + errorOvz.totalElements,
+    hechos: hecho.totalElements + ejecutado.totalElements,
+    hechosMuestra: hecho.content,
+  };
+}
 
 export function DashboardPage() {
   const { usuario } = useAuth();
@@ -93,21 +120,8 @@ export function DashboardPage() {
   // sin que el gestor recargue). Silencioso: no parpadea «cargando» ni se vacía ante un fallo
   // puntual; un éxito posterior recupera el panel si estaba en error.
   const refrescarSilencioso = useCallback(() => {
-    Promise.all([
-      listarTramites(0, TAMANIO_FEED, "PENDIENTE_REVISION"),
-      listarTramites(0, 1, "APROBADO"),
-      listarTramites(0, TAMANIO_ACTIVIDAD, "HECHO_EN_OVZ"),
-    ])
-      .then(([pendientes, aprobado, hecho]) => {
-        setCarga({
-          fase: "ok",
-          porRevisar: pendientes.totalElements,
-          muestra: pendientes.content,
-          faltaOvz: aprobado.totalElements,
-          hechos: hecho.totalElements,
-          hechosMuestra: hecho.content,
-        });
-      })
+    cargarInicio()
+      .then((datos) => setCarga({ fase: "ok", ...datos }))
       .catch(() => {
         /* se conserva lo que ya se ve */
       });
@@ -119,21 +133,10 @@ export function DashboardPage() {
   useEffect(() => {
     let cancelado = false;
     setCarga({ fase: "cargando" });
-    Promise.all([
-      listarTramites(0, TAMANIO_FEED, "PENDIENTE_REVISION"),
-      listarTramites(0, 1, "APROBADO"),
-      listarTramites(0, TAMANIO_ACTIVIDAD, "HECHO_EN_OVZ"),
-    ])
-      .then(([pendientes, aprobado, hecho]) => {
+    cargarInicio()
+      .then((datos) => {
         if (cancelado) return;
-        setCarga({
-          fase: "ok",
-          porRevisar: pendientes.totalElements,
-          muestra: pendientes.content,
-          faltaOvz: aprobado.totalElements,
-          hechos: hecho.totalElements,
-          hechosMuestra: hecho.content,
-        });
+        setCarga({ fase: "ok", ...datos });
       })
       .catch((err: unknown) => {
         if (cancelado) return;
