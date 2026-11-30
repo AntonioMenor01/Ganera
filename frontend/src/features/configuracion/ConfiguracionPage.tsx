@@ -32,6 +32,7 @@ import {
   type PreferenciaOvz,
 } from "@/features/configuracion/preferenciasOvzApi";
 import { CoachmarkPaso } from "@/features/onboarding/CoachmarkPaso";
+import { EquipoPanel } from "@/features/equipo/EquipoPanel";
 
 const TAMANIO = 50;
 
@@ -185,29 +186,7 @@ export function ConfiguracionPage() {
         <div className="min-w-0">
           {seccion === "gestoria" && <PreferenciasOvzPanel />}
 
-          {seccion === "equipo" && (
-            <Panel titulo="Equipo">
-              <p className="mb-4 text-sm text-muted-foreground">
-                Las personas con acceso a esta gestoría.
-              </p>
-              <ul className="divide-y divide-border border border-border">
-                <li className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm">
-                  <div className="flex items-center gap-3">
-                    <span className="grid size-10 place-items-center rounded-md bg-muted text-[13px] font-bold">
-                      {iniciales(usuario?.nombre)}
-                    </span>
-                    <div>
-                      <p className="font-medium">{usuario?.nombre ?? "—"}</p>
-                      <p className="text-muted-foreground">{usuario?.email ?? "—"}</p>
-                    </div>
-                  </div>
-                  <span className="inline-flex h-6 items-center bg-success px-2 text-xs font-medium text-success-foreground">
-                    Activo
-                  </span>
-                </li>
-              </ul>
-            </Panel>
-          )}
+          {seccion === "equipo" && <EquipoPanel />}
 
           {seccion === "whatsapp" && (
             <div className="flex flex-col gap-5">
@@ -364,12 +343,6 @@ export function ConfiguracionPage() {
       </div>
     </div>
   );
-}
-
-function iniciales(nombre: string | undefined): string {
-  if (!nombre?.trim()) return "?";
-  const partes = nombre.trim().split(/\s+/).slice(0, 2);
-  return partes.map((p) => p[0]?.toUpperCase() ?? "").join("");
 }
 
 function Panel({ titulo, children }: { titulo: string; children: ReactNode }) {
