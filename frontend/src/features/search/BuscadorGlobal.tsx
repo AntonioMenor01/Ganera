@@ -1,11 +1,20 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { SearchIcon, TagIcon, UsersIcon, WarehouseIcon, type LucideIcon } from "lucide-react";
+import {
+  ClipboardListIcon,
+  SearchIcon,
+  TagIcon,
+  UsersIcon,
+  WarehouseIcon,
+  type LucideIcon,
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { mensajeDeError } from "@/shared/api/errores";
+import { ESTADOS_TRAMITE, etiquetaTipoTramite } from "@/features/tramites/etiquetas";
+import type { EstadoTramite } from "@/features/tramites/types";
 import { useBuscadorGlobal } from "./useBuscadorGlobal";
 import { sinResultados } from "./types";
 
@@ -133,6 +142,20 @@ function Resultados({
 
   return (
     <div className="flex flex-col gap-3">
+      <Grupo titulo="Trámites" icono={ClipboardListIcon} vacio={resultados.tramites.length === 0}>
+        {resultados.tramites.map((t) => (
+          <ItemResultado
+            key={`t-${t.id}`}
+            to="/tramites"
+            state={{ abrirTramiteId: t.id }}
+            onIr={onIr}
+            principal={`#${t.id} · ${t.tipoTramite ? etiquetaTipoTramite(t.tipoTramite) : "Sin tipo"}`}
+            secundario={[ESTADOS_TRAMITE[t.estado as EstadoTramite]?.etiqueta ?? t.estado, t.ganaderoNombre ?? t.explotacionCodigoRega]
+              .filter(Boolean)
+              .join(" · ")}
+          />
+        ))}
+      </Grupo>
       <Grupo titulo="Ganaderos" icono={UsersIcon} vacio={resultados.ganaderos.length === 0}>
         {resultados.ganaderos.map((g) => (
           <ItemResultado
@@ -195,11 +218,14 @@ function Grupo({
 
 function ItemResultado({
   to,
+  state,
   onIr,
   principal,
   secundario,
 }: {
   to: string;
+  /** Estado de navegación (p. ej. abrir un trámite por su id en Control). */
+  state?: unknown;
   onIr: () => void;
   principal: string;
   secundario: string;
@@ -208,6 +234,7 @@ function ItemResultado({
     <li>
       <Link
         to={to}
+        state={state}
         onClick={onIr}
         className="flex flex-col gap-0.5 px-2 py-2 outline-none transition-colors hover:bg-muted/60 focus-visible:bg-muted/60 focus-visible:ring-3 focus-visible:ring-inset focus-visible:ring-ring"
       >

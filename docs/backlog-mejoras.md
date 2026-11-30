@@ -35,11 +35,11 @@ despliega Antonio (Clever); los de frontend van a Vercel por `main`.
 | MEJ-05 | P0 ✅ | Incoherencia | Onboarding: píldora ahora muestra «N/8» (como el Inicio) | S |
 | MEJ-06 | P0 ✅ | UX intrusiva | Píldora «Continuar configuración» → descartable con «×» | S |
 | MEJ-07 | P0 ✅ | Verificado | Informes PDF/Excel ya honestos (`disabled` + tooltip) | S |
-| MEJ-08 | P1 | Add (valor) | Multiusuario / equipo real (da sentido a la auditoría) | L |
+| MEJ-08 | P1 ✅ | Add (valor) | Multiusuario / equipo real (PR #84, desplegado en Clever) | L |
 | MEJ-09 | P1 ✅ | Add | Nombre del ganadero en la tarjeta de trámite (front desplegado; backend pend. Clever) | M |
 | MEJ-10 | P1 | Add | Avisos proactivos por email (plazos / trámites atascados) | M–L |
 | MEJ-11 | P1 | Add | Recuperar contraseña en el login | M |
-| MEJ-12 | P1 | Add | Buscar también trámites en Ctrl+K | S–M |
+| MEJ-12 | P1 ✅ | Add | Buscar también trámites por número en Ctrl+K (saltar al trámite) | S–M |
 | MEJ-13 | P2 | Consolidar / IA | Tres superficies de trámites (Inicio / Control / Bandeja) | M |
 | MEJ-14 | P2 | Consolidar | Ocultar lo «en obras» hasta que aporte | S |
 | MEJ-15 | P3 | Pulido | «Añadir credenciales OVZ» no hace nada visible aún | S |
@@ -238,6 +238,19 @@ despliega Antonio (Clever); los de frontend van a Vercel por `main`.
 ### MEJ-21 · Informes: deep-link del detalle a su columna en Control — ✅ HECHO (PR #81)
 - Pulsar un estado en «Detalle por estado» caía arriba de Control sin filtrar; ahora lleva a la columna
   de ese estado (mismo `location.state.filtroEstado` que ya usa el Inicio).
+
+### MEJ-08 · Multiusuario / equipo real — ✅ HECHO (PR #84, desplegado en Clever)
+- Era un único login por gestoría (y la auditoría «quién hizo qué» quedaba inútil). Backend sin migración
+  (`GET/POST/DELETE /usuarios` + reactivar, tenant-scoped, auditado, contraseña temporal segura) + frontend
+  (Configuración → Equipo: lista, invita con contraseña una vez, da/quita acceso). Sin roles todavía.
+  Desplegado por Antonio/Álvaro en Clever (backend + Vercel).
+
+### MEJ-12 · Buscar trámites por número en el Ctrl+K — ✅ HECHO (PR #85)
+- El buscador global ahora salta a un trámite por su **número** (grupo «Trámites»; abre su revisión en
+  Control). Por tipo/ganadero ya se llega encontrando al ganadero. El backend lo resuelve con
+  `findByIdAndGestoriaId` (tenant-scoped) incluso por debajo del mínimo de 2 caracteres (es una búsqueda
+  por id, barata); el frontend sigue pidiendo ≥2 caracteres, así que por la UI los trámites #1–#9 no se
+  encuentran por número (limitación menor aceptada).
 
 ## BLOQUEADO
 
