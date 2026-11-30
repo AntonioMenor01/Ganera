@@ -43,8 +43,9 @@ despliega Antonio (Clever); los de frontend van a Vercel por `main`.
 | MEJ-13 | P2 | Consolidar / IA | Tres superficies de trámites (Inicio / Control / Bandeja) | M |
 | MEJ-14 | P2 | Consolidar | Ocultar lo «en obras» hasta que aporte | S |
 | MEJ-15 | P3 | Pulido | «Añadir credenciales OVZ» no hace nada visible aún | S |
-| MEJ-16 | P3 | Pulido | Buscador: destino de explotación/crotal va a la ficha del ganadero | S |
+| MEJ-16 | P3 ✅ | Pulido | Buscador: la explotación ahora abre su ficha `/explotaciones/:id` (PR #77) | S |
 | MEJ-17 | BLOQUEADO | Valor núcleo | Escalón 2: rellenar OVZ para que el gestor pulse «Enviar» | L |
+| MEJ-18 | P0 ✅ | NUEVO · confianza | Auto-refresco: bandeja/Inicio/Control/campana se actualizan solas (PR #76) | S–M |
 
 ---
 
@@ -203,6 +204,22 @@ despliega Antonio (Clever); los de frontend van a Vercel por `main`.
   animal concreto. Mejorar el destino cuando existan esas vistas.
 
 ---
+
+## Hechos NUEVOS (2ª pasada «cliente exigente», 2026-11-30)
+
+### MEJ-18 · Auto-refresco de bandeja / Inicio / Control / campana — ✅ HECHO (PR #76)
+- **Problema (el que más chirriaba):** nada se refrescaba solo. Con la pantalla abierta, los WhatsApp
+  de los ganaderos no aparecían hasta recargar con F5 — en un producto cuyo núcleo es una bandeja de
+  entrada en vivo, es lo primero que nota el cliente.
+- **Solución:** hook `shared/ui/useAutoRefresco` (cada 30 s con la pestaña visible + al volver a ella;
+  nada con la pestaña oculta). Refresco **silencioso** (sin parpadeo de «cargando», sin perder
+  selección/scroll, y un fallo puntual conserva lo que se ve). Cableado en Inicio, Control, Bandeja y
+  la campana. Solo frontend, desplegado en Vercel. 1205 tests verdes (6 nuevos del hook).
+
+### MEJ-16 · Buscador: destino de explotación — ✅ HECHO (PR #77)
+- La explotación del buscador global ahora abre su **ficha de explotación** (`/explotaciones/:id`), no
+  la del ganadero. El crotal sigue yendo al ganadero (su resultado no trae el id de explotación: sería
+  cambio de backend). Se borró de paso `ProximamentePage` (código muerto, sin ruta).
 
 ## BLOQUEADO
 
