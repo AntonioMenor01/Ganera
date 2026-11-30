@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { aErrorApi, mensajeDeError, type ErrorApi } from "@/shared/api/errores";
 import { useAutoRefresco } from "@/shared/ui/useAutoRefresco";
+import { normalizarBusqueda } from "@/shared/texto/normalizarBusqueda";
 import { iniciales } from "@/shared/layout/iniciales";
 import { listarTramites, obtenerDetalleTramite } from "@/features/tramites/api";
 import { BadgeEstadoTramite } from "@/features/tramites/BadgesTramite";
@@ -94,20 +95,24 @@ export function BandejaPage() {
   }, [version]);
 
   const filtrados = useMemo(() => {
-    const texto = q.trim().toLocaleLowerCase("es");
+    const texto = normalizarBusqueda(q.trim());
     return items.filter((t) => {
       if (filtro === "PENDIENTES" && !PENDIENTES.has(t.estado)) return false;
       if (filtro === "HECHOS" && t.estado !== "HECHO_EN_OVZ") return false;
       if (!texto) return true;
-      const haystack = [
-        t.explotacionNombre,
-        t.explotacionCodigoRega,
-        etiquetaTipoTramite(t.tipoTramite ?? ""),
-        String(t.id),
-      ]
-        .filter(Boolean)
-        .join(" ")
-        .toLocaleLowerCase("es");
+      // Insensible a tildes (como la búsqueda global del backend) y por nombre de ganadero: el gestor
+      // piensa en clientes, no en códigos.
+      const haystack = normalizarBusqueda(
+        [
+          t.ganaderoNombre,
+          t.explotacionNombre,
+          t.explotacionCodigoRega,
+          etiquetaTipoTramite(t.tipoTramite ?? ""),
+          String(t.id),
+        ]
+          .filter(Boolean)
+          .join(" "),
+      );
       return haystack.includes(texto);
     });
   }, [items, filtro, q]);
@@ -158,7 +163,7 @@ export function BandejaPage() {
           <div className="flex flex-col gap-3 border-b-2 border-divisor p-4">
             <h1 className="text-[22px] font-bold tracking-[-0.01em]">Bandeja</h1>
             <label className="relative block">
-              <span className="sr-only">Buscar explotación o tipo</span>
+              <span className="sr-only">Buscar ganadero, explotación o tipo</span>
               <SearchIcon
                 aria-hidden="true"
                 className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
@@ -166,7 +171,7 @@ export function BandejaPage() {
               <Input
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Buscar explotación o tipo"
+                placeholder="Buscar ganadero, explotación o tipo"
                 className="h-9 bg-card pl-9"
               />
             </label>

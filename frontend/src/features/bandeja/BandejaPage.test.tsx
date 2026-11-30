@@ -177,6 +177,66 @@ describe("BandejaPage (mock v2)", () => {
     expect(screen.queryByRole("button", { name: /Finca B/ })).not.toBeInTheDocument();
   });
 
+  it("la búsqueda filtra por nombre de ganadero (el gestor piensa en clientes)", async () => {
+    conSesion();
+    const dePedro = tramite({ id: 1, explotacionNombre: "Finca A", ganaderoNombre: "Pedro Sanz" });
+    const deLucia = tramite({ id: 2, explotacionNombre: "Finca B", ganaderoNombre: "Lucía Gil" });
+    server.use(
+      http.get(apiUrl("/tramites"), () =>
+        HttpResponse.json({
+          content: [dePedro, deLucia],
+          totalElements: 2,
+          totalPages: 1,
+          number: 0,
+          size: 50,
+        }),
+      ),
+      http.get(apiUrl("/tramites/:id"), ({ params }) =>
+        HttpResponse.json(detalleDe(Number(params.id) === 1 ? dePedro : deLucia)),
+      ),
+    );
+    montar();
+
+    expect(await screen.findByRole("button", { name: /Finca A/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Finca B/ })).toBeInTheDocument();
+
+    await userEvent.type(
+      screen.getByPlaceholderText("Buscar ganadero, explotación o tipo"),
+      "lucia",
+    );
+    expect(screen.getByRole("button", { name: /Finca B/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Finca A/ })).not.toBeInTheDocument();
+  });
+
+  it("la búsqueda es insensible a tildes (buscar «pena» encuentra «Peña»)", async () => {
+    conSesion();
+    const pena = tramite({ id: 1, explotacionNombre: "Peña Blanca", ganaderoNombre: "Peña Blanca SL" });
+    const otra = tramite({ id: 2, explotacionNombre: "Finca B", ganaderoNombre: "Lucía Gil" });
+    server.use(
+      http.get(apiUrl("/tramites"), () =>
+        HttpResponse.json({
+          content: [pena, otra],
+          totalElements: 2,
+          totalPages: 1,
+          number: 0,
+          size: 50,
+        }),
+      ),
+      http.get(apiUrl("/tramites/:id"), ({ params }) =>
+        HttpResponse.json(detalleDe(Number(params.id) === 1 ? pena : otra)),
+      ),
+    );
+    montar();
+
+    expect(await screen.findByRole("button", { name: /Peña Blanca/ })).toBeInTheDocument();
+    await userEvent.type(
+      screen.getByPlaceholderText("Buscar ganadero, explotación o tipo"),
+      "pena",
+    );
+    expect(screen.getByRole("button", { name: /Peña Blanca/ })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Finca B/ })).not.toBeInTheDocument();
+  });
+
   it("abre el diálogo de revisión desde Revisar y responder", async () => {
     conSesion();
     const t = tramite({ id: 7, explotacionNombre: "Los Llanos" });
